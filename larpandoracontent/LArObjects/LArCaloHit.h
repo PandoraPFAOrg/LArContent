@@ -121,7 +121,7 @@ public:
      *
      *  @return the hit's diffuse score
      */
-    float GetDiffuseScore() const;        
+    float GetDiffuseScore() const; 
 
     /**
      *  @brief  Get the track-like score for the hit
@@ -146,6 +146,13 @@ public:
     void AddHitScore(const float &hitScore, const std::string &scoreLabel);
 
 private:
+    /**
+     *  @brief  Get the hit score associated to an input label 
+     *
+     *  @return the hit score     
+     */    
+    float GetHitScoreByLabel(const std::string &label) const;     
+
     unsigned int m_larTPCVolumeId;          ///< The lar tpc volume id
     unsigned int m_daughterVolumeId;        ///< The daughter volume id
     unsigned int m_channelId;               ///< The channel (wire) id
@@ -245,79 +252,61 @@ inline const pandora::StringVector &LArCaloHit::GetHitScoreLabels() const
 
 inline float LArCaloHit::GetMIPScore() const
 {
-    const auto iter(std::find(m_hitScoreLabels.begin(), m_hitScoreLabels.end(), "MIPScore"));
+    return this->GetHitScoreByLabel("MIPScore");
+}
+
+//------------------------------------------------------------------------------------------------------------------------------------------
+
+inline float LArCaloHit::GetHitScoreByLabel(const std::string &label) const
+{
+    const auto iter(std::find(m_hitScoreLabels.begin(), m_hitScoreLabels.end(), label));
 
     if (iter == m_hitScoreLabels.end())
         throw pandora::StatusCodeException(pandora::STATUS_CODE_NOT_FOUND);
     
-
-    return (m_hitScores.at(iter - m_hitScoreLabels.begin()));
+    return m_hitScores.at(iter - m_hitScoreLabels.begin());
 }
 
 //------------------------------------------------------------------------------------------------------------------------------------------
 
 inline float LArCaloHit::GetHIPScore() const
 {
-    const auto iter(std::find(m_hitScoreLabels.begin(), m_hitScoreLabels.end(), "HIPScore"));
-
-    if (iter == m_hitScoreLabels.end())
-        throw pandora::StatusCodeException(pandora::STATUS_CODE_NOT_FOUND);
-    
-
-    return (m_hitScores.at(iter - m_hitScoreLabels.begin()));
+    return this->GetHitScoreByLabel("HIPScore");
 }
 
 //------------------------------------------------------------------------------------------------------------------------------------------
 
 inline float LArCaloHit::GetEMTrackScore() const
 {
-    const auto iter(std::find(m_hitScoreLabels.begin(), m_hitScoreLabels.end(), "EMTrackScore"));
-
-    if (iter == m_hitScoreLabels.end())
-        throw pandora::StatusCodeException(pandora::STATUS_CODE_NOT_FOUND);
-    
-
-    return (m_hitScores.at(iter - m_hitScoreLabels.begin()));
+    return this->GetHitScoreByLabel("EMTrackScore");
 }
 
 //------------------------------------------------------------------------------------------------------------------------------------------
 
 inline float LArCaloHit::GetEMShowerScore() const
 {
-    const auto iter(std::find(m_hitScoreLabels.begin(), m_hitScoreLabels.end(), "EMShowerScore"));
-
-    if (iter == m_hitScoreLabels.end())
-        throw pandora::StatusCodeException(pandora::STATUS_CODE_NOT_FOUND);
-    
-
-    return (m_hitScores.at(iter - m_hitScoreLabels.begin()));
+    return this->GetHitScoreByLabel("EMShowerScore");
 }
 
 //------------------------------------------------------------------------------------------------------------------------------------------
 
 inline float LArCaloHit::GetDiffuseScore() const
 {
-    const auto iter(std::find(m_hitScoreLabels.begin(), m_hitScoreLabels.end(), "DiffuseScore"));
-
-    if (iter == m_hitScoreLabels.end())
-        throw pandora::StatusCodeException(pandora::STATUS_CODE_NOT_FOUND);
-    
-
-    return (m_hitScores.at(iter - m_hitScoreLabels.begin()));
+    return this->GetHitScoreByLabel("DiffuseScore");    
 }
 
 //------------------------------------------------------------------------------------------------------------------------------------------
 
 inline float LArCaloHit::GetTrackScore() const
 {
-    return (this->GetMIPScore() + this->GetHIPScore());
+    return this->GetMIPScore() + this->GetHIPScore();
 }
 
 //------------------------------------------------------------------------------------------------------------------------------------------
 
 inline float LArCaloHit::GetShowerScore() const
 {
-    return (this->GetEMTrackScore() + this->GetEMShowerScore() + this->GetDiffuseScore());
+    return this->GetEMTrackScore() + this->GetEMShowerScore() + this->GetDiffuseScore();
 }
     
 //------------------------------------------------------------------------------------------------------------------------------------------

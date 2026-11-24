@@ -70,7 +70,6 @@ set(LAR_CONTENT_SRCS
     larpandoracontent/LArMonitoring/EventValidationBaseAlgorithm.cc
     larpandoracontent/LArMonitoring/HierarchyMonitoringAlgorithm.cc
     larpandoracontent/LArMonitoring/HierarchyValidationAlgorithm.cc
-    larpandoracontent/LArMonitoring/MCMonitoringAlgorithm.cc
     larpandoracontent/LArMonitoring/MCParticleMonitoringAlgorithm.cc
     larpandoracontent/LArMonitoring/MuonLeadingEventValidationAlgorithm.cc
     larpandoracontent/LArMonitoring/NeutrinoEventValidationAlgorithm.cc
@@ -81,8 +80,8 @@ set(LAR_CONTENT_SRCS
     larpandoracontent/LArMonitoring/TransverseMatrixVisualizationTool.cc
     larpandoracontent/LArMonitoring/TransverseTensorVisualizationTool.cc
     larpandoracontent/LArMonitoring/VertexMonitoringAlgorithm.cc
+    larpandoracontent/LArMonitoring/VisualMCMonitoringAlgorithm.cc
     larpandoracontent/LArMonitoring/VisualMonitoringAlgorithm.cc
-    larpandoracontent/LArMonitoring/VisualParticleMonitoringAlgorithm.cc
     larpandoracontent/LArObjects/LArAdaBoostDecisionTree.cc
     larpandoracontent/LArObjects/LArDiscreteProbabilityVector.cc
     larpandoracontent/LArObjects/LArEventTopology.cc

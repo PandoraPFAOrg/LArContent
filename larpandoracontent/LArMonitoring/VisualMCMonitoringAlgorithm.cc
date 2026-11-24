@@ -1,5 +1,5 @@
 /**
- *  @file   larpandoracontent/LArMonitoring/MCMonitoringAlgorithm.cc
+ *  @file   larpandoracontent/LArMonitoring/VisualMCMonitoringAlgorithm.cc
  *
  *  @brief  Implementation of the particle visualisation algorithm.
  *
@@ -9,7 +9,7 @@
 #include "Pandora/AlgorithmHeaders.h"
 
 #include "larpandoracontent/LArObjects/LArMCParticle.h"
-#include "larpandoracontent/LArMonitoring/MCMonitoringAlgorithm.h"
+#include "larpandoracontent/LArMonitoring/VisualMCMonitoringAlgorithm.h"
 
 #include <sstream>
 
@@ -18,42 +18,36 @@ using namespace pandora;
 namespace lar_content
 {
 
-MCMonitoringAlgorithm::MCMonitoringAlgorithm() :
+VisualMCMonitoringAlgorithm::VisualMCMonitoringAlgorithm() :
     m_caloHitListName(""),
     m_mcListName("Input"),
-    m_visualise(false),
     m_colourByProcess(false)
 {
 }
 
 //------------------------------------------------------------------------------------------------------------------------------------------
 
-MCMonitoringAlgorithm::~MCMonitoringAlgorithm()
+VisualMCMonitoringAlgorithm::~VisualMCMonitoringAlgorithm()
 {
 }
 
 //------------------------------------------------------------------------------------------------------------------------------------------
 
-StatusCode MCMonitoringAlgorithm::Run()
+StatusCode VisualMCMonitoringAlgorithm::Run()
 {
-    if (m_visualise)
-    {
-        PANDORA_MONITORING_API(SetEveDisplayParameters(this->GetPandora(), false, DETECTOR_VIEW_XZ, -1, 1, 1));
-    }
-
+#ifdef MONITORING
+    PANDORA_MONITORING_API(SetEveDisplayParameters(this->GetPandora(), false, DETECTOR_VIEW_XZ, -1, 1, 1));
     this->BuildMCHitMap();
-
-    if (m_visualise)
-    {
-        PANDORA_MONITORING_API(ViewEvent(this->GetPandora()));
-    }
+    PANDORA_MONITORING_API(ViewEvent(this->GetPandora()));
+#endif
 
     return STATUS_CODE_SUCCESS;
 }
 
 //------------------------------------------------------------------------------------------------------------------------------------------
 
-StatusCode MCMonitoringAlgorithm::BuildMCHitMap()
+#ifdef MONITORING
+StatusCode VisualMCMonitoringAlgorithm::BuildMCHitMap()
 {
     const MCParticleList *pMCParticleList{nullptr};
     PANDORA_RETURN_RESULT_IF(STATUS_CODE_SUCCESS, !=, PandoraContentApi::GetList(*this, m_mcListName, pMCParticleList));
@@ -104,22 +98,13 @@ StatusCode MCMonitoringAlgorithm::BuildMCHitMap()
             std::ostringstream oss;
             oss << parentList.front();
             desc += std::to_string(parentList.front()->GetParticleId()) + " (" + oss.str() + ")" + " -> ";
-            if (parentList.front()->GetParticleId() == 111)
+
+            if ((std::abs(parentList.front()->GetParticleId()) == MU_MINUS) && (std::abs(pMC->GetParticleId()) == E_MINUS))
             {
-                std::cout << "MCParticle: PDG " << pMC->GetParticleId() << " with parent PDG 111 has " << hits.size() << " hits." << std::endl;
-            }
-            else if (std::abs(parentList.front()->GetParticleId()) == MU_MINUS)
-            {
-                if (std::abs(pMC->GetParticleId()) == E_MINUS)
-                {
-                    const LArMCParticle *const pLArMC{dynamic_cast<const LArMCParticle *>(pMC)};
-                    const MCProcess process{pLArMC ? pLArMC->GetProcess() : MC_PROC_UNKNOWN};
-                    if (process == MC_PROC_DECAY)
-                    {
-                        std::cout << "Found electron from muon with process: " << process << std::endl;
-                        desc += " Decay";
-                    }
-                }
+                const LArMCParticle *const pLArMC{dynamic_cast<const LArMCParticle *>(pMC)};
+                const MCProcess process{pLArMC ? pLArMC->GetProcess() : MC_PROC_UNKNOWN};
+                if (process == MC_PROC_DECAY)
+                    desc += " Decay";
             }
         }
         desc += std::to_string(pMC->GetParticleId());
@@ -133,7 +118,7 @@ StatusCode MCMonitoringAlgorithm::BuildMCHitMap()
                 Color color{processColorMap.count(process) ? processColorMap.at(process) : GRAY};
                 if (process == MC_PROC_COMPT)
                 {
-                    if (!pLArMC->GetDaughterList().empty())
+                    if (!pMC->GetDaughterList().empty())
                     {
                         color = RED;
                     }
@@ -150,13 +135,13 @@ StatusCode MCMonitoringAlgorithm::BuildMCHitMap()
 
     return STATUS_CODE_SUCCESS;
 }
+#endif // MONITORING
 
 //------------------------------------------------------------------------------------------------------------------------------------------
 
-StatusCode MCMonitoringAlgorithm::ReadSettings(const TiXmlHandle xmlHandle)
+StatusCode VisualMCMonitoringAlgorithm::ReadSettings(const TiXmlHandle xmlHandle)
 {
     PANDORA_RETURN_RESULT_IF(STATUS_CODE_SUCCESS, !=, XmlHelper::ReadValue(xmlHandle, "CaloHitListName", m_caloHitListName));
-    PANDORA_RETURN_RESULT_IF_AND_IF(STATUS_CODE_SUCCESS, STATUS_CODE_NOT_FOUND, !=, XmlHelper::ReadValue(xmlHandle, "Visualise", m_visualise));
     PANDORA_RETURN_RESULT_IF_AND_IF(STATUS_CODE_SUCCESS, STATUS_CODE_NOT_FOUND, !=, XmlHelper::ReadValue(xmlHandle, "ColourByProcess", m_colourByProcess));
     PANDORA_RETURN_RESULT_IF_AND_IF(STATUS_CODE_SUCCESS, STATUS_CODE_NOT_FOUND, !=, XmlHelper::ReadValue(xmlHandle, "MCListName", m_mcListName));
 
