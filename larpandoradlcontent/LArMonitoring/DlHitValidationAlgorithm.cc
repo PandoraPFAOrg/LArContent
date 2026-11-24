@@ -91,8 +91,8 @@ StatusCode DlHitValidationAlgorithm::Run()
                 const LArCaloHit *pLArCaloHit{dynamic_cast<const LArCaloHit *>(pCaloHit)};
                 if (pLArCaloHit)
                 {
-                    const float pTrack{pLArCaloHit->GetTrackProbability()};
-                    const float pShower{pLArCaloHit->GetShowerProbability()};
+                    const float pTrack{pLArCaloHit->GetTrackScore()};
+                    const float pShower{pLArCaloHit->GetShowerScore()};
                     const int cls{(pShower > pTrack) ? SHOWER_IDX : TRACK_IDX};
                     if (view == TPC_VIEW_U)
                         ++m_confusionU[truth][cls];

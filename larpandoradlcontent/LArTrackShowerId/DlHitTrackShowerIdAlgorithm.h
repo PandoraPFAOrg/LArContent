@@ -13,6 +13,7 @@
 #include "larpandoradlcontent/LArHelpers/LArDLHelper.h"
 #include "larpandoracontent/LArHelpers/LArMCParticleHelper.h"
 #include "larpandoracontent/LArObjects/LArMCParticle.h"
+#include "larpandoracontent/LArObjects/LArCaloHit.h"
 
 namespace lar_dl_content
 {
@@ -158,22 +159,7 @@ private:
         bool onBremmBranch) const;
 
     /**
-     *  @brief  Choose the owner of a child MC particle based on its parent and the folding map
-     *
-     *  @param pMC The MC particle
-     *  @param mcFoldingMap The map of MC particles to their folded counterparts
-     *  @param mcHitMap The map of MC particles to their hits
-     *  @param particleOwnedHits The list of hits owned by the particle
-     *  @param parentOwnedHits The list of hits owned by the parent particle
-     *
-     *  @return The parent MC particle if there is allocation to a parent, nullptr otherwise
-     */
-    const lar_content::LArMCParticle *AllocateHitOwner(const pandora::MCParticle *const pMC, const MCFoldingMap &mcFoldingMap,
-        const lar_content::LArMCParticleHelper::MCContributionMap &mcHitMap, pandora::CaloHitList &particleOwnedHits,
-        pandora::CaloHitList &parentOwnedHits) const;
-
-    /**
-     *  @brief  Choose the owner of a child MC particle based on its parent and the folding map
+     *  @brief  Choose the owner of a child MC particle based on its parent
      *
      *  @param pMC The MC particle
      *  @param mcHitMap The map of MC particles to their hits
@@ -185,6 +171,20 @@ private:
     const lar_content::LArMCParticle *AllocateHitOwner(const pandora::MCParticle *const pMC,
         const lar_content::LArMCParticleHelper::MCContributionMap &mcHitMap, pandora::CaloHitList &particleOwnedHits,
         pandora::CaloHitList &parentOwnedHits) const;
+
+    /**
+     *  @brief Identify particle hits that lie within the parent trajectory and class them as
+     *         belonging to the parent particle
+     *         
+     *  @param pParent the parent MC particle
+     *  @param mcHitMap mapping of MC particles with their hits
+     *  @param particleHits list of input particle hits
+     *  @param particleOwnedHits list of hits allocated to the particle
+     *  @param parentOwnedHits list of hits allocated to the parent
+     */
+    void AllocateHits(const lar_content::LArMCParticle *const pParent,
+        const lar_content::LArMCParticleHelper::MCContributionMap &mcHitMap, const pandora::CaloHitList &particleHits,
+        pandora::CaloHitList &particleOwnedHits, pandora::CaloHitList &parentOwnedHits) const;     
 
     /**
      *  @brief  Get planar coordinates of vertex in given view
@@ -232,8 +232,6 @@ private:
         pandora::FloatVector &z_rel, pandora::FloatVector &x_abs, pandora::FloatVector &z_abs, pandora::FloatVector &rr, pandora::FloatVector &cosTheta,
         pandora::FloatVector &sinTheta, pandora::FloatVector &wirePitch, pandora::FloatVector &wireAngle, pandora::FloatVector &adc, pandora::FloatVector &width,
         pandora::CaloHitVector &sortedCaloHitList) const;
-
-    void TraverseChildren(const pandora::MCParticle *const pRoot, const lar_content::LArMCParticleHelper::MCContributionMap &mcToHitsMap, const std::string &tab) const;
 
     pandora::StatusCode ReadSettings(const pandora::TiXmlHandle xmlHandle);
 

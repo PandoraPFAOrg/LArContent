@@ -21,7 +21,7 @@ using namespace lar_content;
 namespace lar_dl_content
 {
 
-DlPfoCharacterisationAlgorithm::DlPfoCharacterisationAlgorithm() :
+DlPfoCharacterisationAlgorithm::DlPfoCharacterisationAlgorithm()
 {
 }
 
@@ -46,9 +46,7 @@ bool DlPfoCharacterisationAlgorithm::IsClearTrack(const Cluster *const pCluster)
                 const float pTrack{pLArCaloHit->GetTrackScore()};
                 const float pShower{pLArCaloHit->GetShowerScore()};
                 if ((pTrack + pShower) > std::numeric_limits<float>::epsilon())
-                {
                     trackLikelihoods.emplace_back(pTrack / (pTrack + pShower));
-                }
             }
         }
 
@@ -95,9 +93,7 @@ bool DlPfoCharacterisationAlgorithm::IsClearTrack(const pandora::ParticleFlowObj
                     const float pTrack{pLArCaloHit->GetTrackScore()};
                     const float pShower{pLArCaloHit->GetShowerScore()};                    
                     if ((pTrack + pShower) > std::numeric_limits<float>::epsilon())
-                    {
                         trackLikelihoods.emplace_back(pTrack / (pTrack + pShower));
-                    }
                 }
             }
         }
