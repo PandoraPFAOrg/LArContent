@@ -45,7 +45,6 @@ private:
     std::string m_caloHitListName;  ///< Name of the CaloHit list to be used
     std::string m_mcListName;       ///< Name of the MC particle list to be used
     bool m_colourByProcess;         ///< Flag to indicate whether to colour hits by process
-    MCHitsMap m_mcHitsMap;          ///< Map of MC particles to their associated hits
 };
 
 } // namespace lar_content
