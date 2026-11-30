@@ -143,6 +143,8 @@ public:
      *
      *  @param  pMCParticle the address of the mc particle
      *
+     *  @param useIsVisible will not tag neutral particles as primary if true
+     *
      *  @return boolean
      */
     static bool IsPrimary(const pandora::MCParticle *const pMCParticle, const bool useIsVisible = true);
