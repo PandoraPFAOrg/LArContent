@@ -433,10 +433,10 @@ const MCParticle *LArMCParticleHelper::GetPrimaryMCParticle(const MCParticle *co
         }
         else
         {
-            const MCParticle *const pLastParticle = *iter;
-            if(!IsNeutrino(pLastParticle))
+            const MCParticle *const pNextParticle = *iter;
+            if(!IsNeutrino(pNextParticle))
             {
-                return pLastParticle;
+                return pNextParticle;
             }
         }
     }
