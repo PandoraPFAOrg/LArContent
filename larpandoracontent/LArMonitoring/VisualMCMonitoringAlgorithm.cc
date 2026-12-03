@@ -38,7 +38,7 @@ StatusCode VisualMCMonitoringAlgorithm::Run()
 {
 #ifdef MONITORING
     PANDORA_MONITORING_API(SetEveDisplayParameters(this->GetPandora(), false, DETECTOR_VIEW_XZ, -1, 1, 1));
-    this->BuildMCHitMap();
+    this->VisualizeMC();
     PANDORA_MONITORING_API(ViewEvent(this->GetPandora()));
 #endif
 
@@ -48,7 +48,7 @@ StatusCode VisualMCMonitoringAlgorithm::Run()
 //------------------------------------------------------------------------------------------------------------------------------------------
 
 #ifdef MONITORING
-StatusCode VisualMCMonitoringAlgorithm::BuildMCHitMap()
+StatusCode VisualMCMonitoringAlgorithm::VisualizeMC()
 {
     const MCParticleList *pMCParticleList{nullptr};
     PANDORA_RETURN_RESULT_IF(STATUS_CODE_SUCCESS, !=, PandoraContentApi::GetList(*this, m_mcListName, pMCParticleList));

@@ -39,7 +39,7 @@ private:
      *
      * @return whether the MCParticle->hit map could be formed and visualized
      */
-    pandora::StatusCode BuildMCHitMap();
+    pandora::StatusCode VisualizeMC();
 #endif // MONITORING
    
     std::string m_caloHitListName;  ///< Name of the CaloHit list to be used

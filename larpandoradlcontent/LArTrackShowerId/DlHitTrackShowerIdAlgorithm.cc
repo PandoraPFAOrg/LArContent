@@ -362,11 +362,8 @@ void DlHitTrackShowerIdAlgorithm::ConsolidateInstances(const lar_content::LArMCP
                 const LArMCParticle *const pParent{dynamic_cast<const LArMCParticle *>(this->AllocateHitOwner(pLArMC, leadingHitMap,
                     particleOwnedHits, parentOwnedHits))};
 
-                if (pParent)
-                {
-                    if (!parentOwnedHits.empty())
-                        instanceHitMap[pParent].insert(instanceHitMap[pParent].end(), parentOwnedHits.begin(), parentOwnedHits.end());
-                }
+                if (pParent && !parentOwnedHits.empty())
+                    instanceHitMap[pParent].insert(instanceHitMap[pParent].end(), parentOwnedHits.begin(), parentOwnedHits.end());
 
                 if (!particleOwnedHits.empty())
                     instanceHitMap[pLArMC].insert(instanceHitMap[pLArMC].end(), particleOwnedHits.begin(), particleOwnedHits.end());
@@ -563,14 +560,14 @@ void DlHitTrackShowerIdAlgorithm::AllocateHits(const MCParticle *const pParticle
             const CartesianVector &pos2{pParentHit2->GetPositionVector()};
 
             if (pCaloHit == pParentHit1 || pCaloHit == pParentHit2)
-                continue;
-
-            if (pos1 == pos2)
-                continue;                
+                continue;          
 
             double entry{0.}, exit{1.};
             auto check_axis = [&](double p1, double p2, double minB, double maxB)
             {
+                if (std::abs(p2 - p1) < std::numeric_limits<double>::epsilon())
+                    return p1 >= minB && p1 <= maxB;
+
                 double t1{(minB - p1) / (p2 - p1)};
                 double t2{(maxB - p1) / (p2 - p1)};
 
