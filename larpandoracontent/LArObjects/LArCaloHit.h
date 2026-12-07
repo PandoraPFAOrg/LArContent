@@ -94,28 +94,28 @@ public:
      *  @brief  Get the MIP score for the hit
      *
      *  @return the hit's MIP score
-     */        
+     */
     float GetMIPScore() const;
 
     /**
      *  @brief  Get the HIP score for the hit
      *
      *  @return the hit's HIP score
-     */           
+     */
     float GetHIPScore() const;
 
     /**
      *  @brief  Get the EM-track score for the hit
      *
      *  @return the hit's EM-track score
-     */       
+     */
     float GetEMTrackScore() const;
 
     /**
      *  @brief  Get the EM-shower score for the hit
      *
      *  @return the hit's EM-shower score
-     */    
+     */
     float GetEMShowerScore() const;
 
     /**
@@ -123,7 +123,7 @@ public:
      *
      *  @return the hit's diffuse score
      */
-    float GetDiffuseScore() const; 
+    float GetDiffuseScore() const;
 
     /**
      *  @brief  Get the track-like score for the hit
@@ -136,9 +136,9 @@ public:
      *  @brief  Get the shower-like score for the hit
      *
      *  @return the hit's shower-like score
-     */    
-    float GetShowerScore() const;    
-    
+     */
+    float GetShowerScore() const;
+
     /**
      *  @brief  Add a hit score for a given label to the hit
      *
@@ -149,11 +149,11 @@ public:
 
 private:
     /**
-     *  @brief  Get the hit score associated to an input label 
+     *  @brief  Get the hit score associated to an input label
      *
-     *  @return the hit score     
-     */    
-    float GetHitScoreByLabel(const std::string &label) const;     
+     *  @return the hit score
+     */
+    float GetHitScoreByLabel(const std::string &label) const;
 
     unsigned int m_larTPCVolumeId;          ///< The lar tpc volume id
     unsigned int m_daughterVolumeId;        ///< The daughter volume id
@@ -314,7 +314,7 @@ inline float LArCaloHit::GetHitScoreByLabel(const std::string &label) const
 
     if (iter == m_hitScoreLabels.end())
         throw pandora::StatusCodeException(pandora::STATUS_CODE_NOT_FOUND);
-    
+
     return m_hitScores.at(iter - m_hitScoreLabels.begin());
 }
 
@@ -343,7 +343,7 @@ inline float LArCaloHit::GetEMShowerScore() const
 
 inline float LArCaloHit::GetDiffuseScore() const
 {
-    return this->GetHitScoreByLabel("DiffuseScore");    
+    return this->GetHitScoreByLabel("DiffuseScore");
 }
 
 //------------------------------------------------------------------------------------------------------------------------------------------
@@ -359,7 +359,7 @@ inline float LArCaloHit::GetShowerScore() const
 {
     return this->GetEMTrackScore() + this->GetEMShowerScore() + this->GetDiffuseScore();
 }
-    
+
 //------------------------------------------------------------------------------------------------------------------------------------------
 
 inline void LArCaloHit::FillParameters(LArHitParameters &parameters) const

@@ -898,7 +898,7 @@ StatusCode MasterAlgorithm::CopyWorkerHitsBackToMaster(const CaloHit *const pMas
 {
     LArCaloHit *const pLArMaster{const_cast<LArCaloHit *>(dynamic_cast<const LArCaloHit *>(pMasterCaloHit))};
     LArCaloHit *const pLArWorker{const_cast<LArCaloHit *>(dynamic_cast<const LArCaloHit *>(pWorkerCaloHit))};
-            
+
     if (!pLArMaster || !pLArWorker)
         throw StatusCodeException(STATUS_CODE_NOT_FOUND);
 

@@ -310,8 +310,8 @@ public:
      *  @param[out] mcToHitsMap the output map of MC particles to their corresponding hits
      *  @param[in]  allowHitSharing whether to allow hits to be shared by MC particles in the map
      */
-    static void GetMCToHitsMap(const pandora::CaloHitList &caloHitList, LArMCParticleHelper::MCContributionMap &mcToHitsMap,
-        const bool allowHitSharing = false);
+    static void GetMCToHitsMap(
+        const pandora::CaloHitList &caloHitList, LArMCParticleHelper::MCContributionMap &mcToHitsMap, const bool allowHitSharing = false);
 
     /**
      *  @brief  Get mapping from individual mc particles (in a provided list) and their primary parent mc particles

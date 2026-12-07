@@ -91,7 +91,7 @@ bool DlPfoCharacterisationAlgorithm::IsClearTrack(const pandora::ParticleFlowObj
                 if (pLArCaloHit)
                 {
                     const float pTrack{pLArCaloHit->GetTrackScore()};
-                    const float pShower{pLArCaloHit->GetShowerScore()};                    
+                    const float pShower{pLArCaloHit->GetShowerScore()};
                     if ((pTrack + pShower) > std::numeric_limits<float>::epsilon())
                         trackLikelihoods.emplace_back(pTrack / (pTrack + pShower));
                 }
@@ -106,7 +106,7 @@ bool DlPfoCharacterisationAlgorithm::IsClearTrack(const pandora::ParticleFlowObj
     if (N > 0)
     {
         float mean{std::accumulate(std::begin(trackLikelihoods), std::end(trackLikelihoods), 0.f) / N};
-        
+
         object_creation::ParticleFlowObject::Metadata metadata;
         metadata.m_propertiesToAdd["TrackScore"] = mean;
         PANDORA_THROW_RESULT_IF(STATUS_CODE_SUCCESS, !=, PandoraContentApi::ParticleFlowObject::AlterMetadata(*this, pPfo, metadata));

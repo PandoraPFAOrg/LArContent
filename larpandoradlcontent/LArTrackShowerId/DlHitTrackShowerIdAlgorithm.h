@@ -10,10 +10,10 @@
 
 #include "Pandora/Algorithm.h"
 
-#include "larpandoradlcontent/LArHelpers/LArDLHelper.h"
 #include "larpandoracontent/LArHelpers/LArMCParticleHelper.h"
-#include "larpandoracontent/LArObjects/LArMCParticle.h"
 #include "larpandoracontent/LArObjects/LArCaloHit.h"
+#include "larpandoracontent/LArObjects/LArMCParticle.h"
+#include "larpandoradlcontent/LArHelpers/LArDLHelper.h"
 
 namespace lar_dl_content
 {
@@ -144,8 +144,8 @@ private:
      *  @param onBremmBranch Whether we're in a branch that has undergone Bremmstrahlung.
      *  @return true if the MC particle undergoes Bremmstrahlung, false otherwise
      */
-    bool UndergoesBremmstrahlung(const lar_content::LArMCParticle *const pLArMC, const lar_content::LArMCParticleHelper::MCContributionMap &mcHitMap,
-        bool onBremmBranch) const;
+    bool UndergoesBremmstrahlung(const lar_content::LArMCParticle *const pLArMC,
+        const lar_content::LArMCParticleHelper::MCContributionMap &mcHitMap, bool onBremmBranch) const;
 
     /**
      *  @brief  Determine if all hits in a particle are a result of non-Bremmstrahlung induced Compton scatters.
@@ -175,16 +175,15 @@ private:
     /**
      *  @brief Identify particle hits that lie within the parent trajectory and class them as
      *         belonging to the parent particle
-     *         
+     *
      *  @param pParent the parent MC particle
      *  @param mcHitMap mapping of MC particles with their hits
      *  @param particleHits list of input particle hits
      *  @param particleOwnedHits list of hits allocated to the particle
      *  @param parentOwnedHits list of hits allocated to the parent
      */
-    void AllocateHits(const lar_content::LArMCParticle *const pParent,
-        const lar_content::LArMCParticleHelper::MCContributionMap &mcHitMap, const pandora::CaloHitList &particleHits,
-        pandora::CaloHitList &particleOwnedHits, pandora::CaloHitList &parentOwnedHits) const;     
+    void AllocateHits(const lar_content::LArMCParticle *const pParent, const lar_content::LArMCParticleHelper::MCContributionMap &mcHitMap,
+        const pandora::CaloHitList &particleHits, pandora::CaloHitList &particleOwnedHits, pandora::CaloHitList &parentOwnedHits) const;
 
     /**
      *  @brief  Get planar coordinates of vertex in given view
@@ -205,8 +204,8 @@ private:
      *  @param  vz The z position of the vertex
      *  @param  bounds The output structure of extremal coordinate information
      */
-    void GetCoordinateExtrema(const pandora::CaloHitList &caloHitList, [[maybe_unused]]const float vx, [[maybe_unused]]const float vz,
-        Bounds &bounds) const;
+    void GetCoordinateExtrema(
+        const pandora::CaloHitList &caloHitList, [[maybe_unused]] const float vx, [[maybe_unused]] const float vz, Bounds &bounds) const;
 
     /**
      *  @brief  Populate input vectors for the deep learning network from the specified hit list
@@ -228,19 +227,19 @@ private:
      *  @param  width The width vector
      *  @param  sortedCaloHitList The output sorted calo hit list
      */
-    void PopulateInputVectors(const pandora::CaloHitList &caloHitList, const Bounds &bounds, const float vx, const float vz, pandora::FloatVector &x_rel,
-        pandora::FloatVector &z_rel, pandora::FloatVector &x_abs, pandora::FloatVector &z_abs, pandora::FloatVector &rr, pandora::FloatVector &cosTheta,
-        pandora::FloatVector &sinTheta, pandora::FloatVector &wirePitch, pandora::FloatVector &wireAngle, pandora::FloatVector &adc, pandora::FloatVector &width,
-        pandora::CaloHitVector &sortedCaloHitList) const;
+    void PopulateInputVectors(const pandora::CaloHitList &caloHitList, const Bounds &bounds, const float vx, const float vz,
+        pandora::FloatVector &x_rel, pandora::FloatVector &z_rel, pandora::FloatVector &x_abs, pandora::FloatVector &z_abs,
+        pandora::FloatVector &rr, pandora::FloatVector &cosTheta, pandora::FloatVector &sinTheta, pandora::FloatVector &wirePitch,
+        pandora::FloatVector &wireAngle, pandora::FloatVector &adc, pandora::FloatVector &width, pandora::CaloHitVector &sortedCaloHitList) const;
 
     pandora::StatusCode ReadSettings(const pandora::TiXmlHandle xmlHandle);
 
-    std::string m_caloHitListName; ///< Name of input calo hit list
-    bool m_trainingMode; ///< Training mode
-    int m_maxSeqLen; ///< Maximum sequence length when using polar coordinates
-    std::string m_rootFileName; ///< Name of the ROOT file to save the training sample
-    std::string m_rootTreeName; ///< Name of the ROOT tree to save the training sample
-    std::string m_vertexListName; ///< Name of the vertex list to use for vertex-relative coordinates
+    std::string m_caloHitListName;   ///< Name of input calo hit list
+    bool m_trainingMode;             ///< Training mode
+    int m_maxSeqLen;                 ///< Maximum sequence length when using polar coordinates
+    std::string m_rootFileName;      ///< Name of the ROOT file to save the training sample
+    std::string m_rootTreeName;      ///< Name of the ROOT tree to save the training sample
+    std::string m_vertexListName;    ///< Name of the vertex list to use for vertex-relative coordinates
     LArDLHelper::TorchModel m_model; ///< The model
 };
 

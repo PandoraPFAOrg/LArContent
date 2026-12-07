@@ -99,7 +99,7 @@ StatusCode DlHitTrackShowerIdAlgorithm::PrepareTrainingSample()
     // Now assign mcparticles/hits to categories
     std::unordered_map<const CaloHit *, const MCParticle *> hitToMCParticle;
     std::unordered_map<const MCParticle *, Category> mcToCategoryMap;
-     
+
     for (const auto &[pMC, caloHitList] : instanceToHitsMap)
     {
         const LArMCParticle *const pLArMC{dynamic_cast<const LArMCParticle *>(pMC)};
@@ -109,14 +109,14 @@ StatusCode DlHitTrackShowerIdAlgorithm::PrepareTrainingSample()
 
         for (const CaloHit *const pCaloHit : caloHitList)
             hitToMCParticle[pCaloHit] = pMC;
-                
+
         if (this->IsHip(pLArMC))
         {
             mcToCategoryMap[pMC] = HIP;
         }
         else if (this->IsMip(pLArMC))
         {
-           mcToCategoryMap[pMC] = MIP;
+            mcToCategoryMap[pMC] = MIP;
         }
         else if (caloHitList.size() == 1 || this->IsDiffuse(pLArMC, mcToHitsMap))
         {
@@ -141,15 +141,15 @@ StatusCode DlHitTrackShowerIdAlgorithm::PrepareTrainingSample()
 
     if (hitToMCParticle.empty())
         return STATUS_CODE_SUCCESS;
-    
+
     // Prepare input feature vectors
-    CaloHitList trainingHitList;    
+    CaloHitList trainingHitList;
     for (const auto &[pCaloHit, dummy] : hitToMCParticle)
         trainingHitList.emplace_back(pCaloHit);
 
     // Get vertex2D
     float vx{0.f}, vz{0.f};
-    PANDORA_RETURN_RESULT_IF(STATUS_CODE_SUCCESS, != , this->GetVertexPlanarCoordinates(trainingHitList.front()->GetHitType(), vx, vz));    
+    PANDORA_RETURN_RESULT_IF(STATUS_CODE_SUCCESS, !=, this->GetVertexPlanarCoordinates(trainingHitList.front()->GetHitType(), vx, vz));
 
     // Get bounds
     Bounds bounds;
@@ -158,8 +158,9 @@ StatusCode DlHitTrackShowerIdAlgorithm::PrepareTrainingSample()
     // Get input vectors
     CaloHitVector orderedTrainingHitVector;
     FloatVector x_rel, z_rel, x_abs, z_abs, rr, cosTheta, sinTheta, wirePitch, wireAngle, adc, width;
-    this->PopulateInputVectors(trainingHitList, bounds, vx, vz, x_rel, z_rel, x_abs, z_abs, rr, cosTheta, sinTheta, wirePitch, wireAngle, adc, width, orderedTrainingHitVector);
-    
+    this->PopulateInputVectors(trainingHitList, bounds, vx, vz, x_rel, z_rel, x_abs, z_abs, rr, cosTheta, sinTheta, wirePitch, wireAngle,
+        adc, width, orderedTrainingHitVector);
+
     // Collect hits and respective categories into feature vectors for training
     size_t nHits(trainingHitList.size());
     IntVector semanticLabel(nHits, UNINITIALISED);
@@ -171,12 +172,12 @@ StatusCode DlHitTrackShowerIdAlgorithm::PrepareTrainingSample()
         const MCParticle *const pMC = hitToMCParticle.at(pHit);
 
         semanticLabel[i] = mcToCategoryMap.at(pMC);
-        instanceLabel[i] = mcToInstanceMap.at(pMC);    
+        instanceLabel[i] = mcToInstanceMap.at(pMC);
     }
-    
+
 #ifdef MONITORING
     // Now save...
-    const int event(this->GetPandora().GetEvent()), subrun(this->GetPandora().GetSubrun()), run(this->GetPandora().GetRun());       
+    const int event(this->GetPandora().GetEvent()), subrun(this->GetPandora().GetSubrun()), run(this->GetPandora().GetRun());
     PANDORA_MONITORING_API(SetTreeVariable(this->GetPandora(), m_rootTreeName, "run", run));
     PANDORA_MONITORING_API(SetTreeVariable(this->GetPandora(), m_rootTreeName, "subrun", subrun));
     PANDORA_MONITORING_API(SetTreeVariable(this->GetPandora(), m_rootTreeName, "event", event));
@@ -229,7 +230,7 @@ StatusCode DlHitTrackShowerIdAlgorithm::Infer()
 
     // Get projected vertex
     float vx{0.f}, vz{0.f};
-    PANDORA_RETURN_RESULT_IF(STATUS_CODE_SUCCESS, != , this->GetVertexPlanarCoordinates(pCaloHitList->front()->GetHitType(), vx, vz));
+    PANDORA_RETURN_RESULT_IF(STATUS_CODE_SUCCESS, !=, this->GetVertexPlanarCoordinates(pCaloHitList->front()->GetHitType(), vx, vz));
 
     // Get coordinate minima and maxima
     Bounds bounds;
@@ -238,7 +239,8 @@ StatusCode DlHitTrackShowerIdAlgorithm::Infer()
     // Prepare input feature vectors
     CaloHitVector caloHitVector;
     FloatVector x_rel, z_rel, x_abs, z_abs, rr, cosTheta, sinTheta, wirePitch, wireAngle, adc, width;
-    this->PopulateInputVectors(*pCaloHitList, bounds, vx, vz, x_rel, z_rel, x_abs, z_abs, rr, cosTheta, sinTheta, wirePitch, wireAngle, adc, width, caloHitVector);
+    this->PopulateInputVectors(
+        *pCaloHitList, bounds, vx, vz, x_rel, z_rel, x_abs, z_abs, rr, cosTheta, sinTheta, wirePitch, wireAngle, adc, width, caloHitVector);
 
     // Ensure each run conforms to the maximum sequence length
     size_t totalSize{rr.size()};
@@ -248,7 +250,7 @@ StatusCode DlHitTrackShowerIdAlgorithm::Infer()
         FloatVector zAbsBatch(m_maxSeqLen, -999.f), wpBatch(m_maxSeqLen, -999.f), waBatch(m_maxSeqLen, -999.f);
         FloatVector rrBatch(m_maxSeqLen, -999.f), cosBatch(m_maxSeqLen, -999.f), sinBatch(m_maxSeqLen, -999.f);
         FloatVector adcBatch(m_maxSeqLen, -999.f), widthBatch(m_maxSeqLen, -999.f);
-        IntVector maskBatch(m_maxSeqLen, 0);    
+        IntVector maskBatch(m_maxSeqLen, 0);
 
         for (int i = 0; i < m_maxSeqLen; ++i)
         {
@@ -271,40 +273,33 @@ StatusCode DlHitTrackShowerIdAlgorithm::Infer()
             }
         }
 
-        std::vector<LArDLHelper::TorchInput> tensors{
-            torch::from_blob(xRelBatch.data(), {m_maxSeqLen}),
-            torch::from_blob(zRelBatch.data(), {m_maxSeqLen}),
-            torch::from_blob(xAbsBatch.data(), {m_maxSeqLen}),
-            torch::from_blob(zAbsBatch.data(), {m_maxSeqLen}),
-            torch::from_blob(widthBatch.data(), {m_maxSeqLen}),
-            torch::from_blob(adcBatch.data(), {m_maxSeqLen}),
-            torch::from_blob(rrBatch.data(), {m_maxSeqLen}),
-            torch::from_blob(cosBatch.data(), {m_maxSeqLen}),
-            torch::from_blob(sinBatch.data(), {m_maxSeqLen}),            
-            torch::from_blob(wpBatch.data(), {m_maxSeqLen}),
-            torch::from_blob(waBatch.data(), {m_maxSeqLen})        
-        };
-        
+        std::vector<LArDLHelper::TorchInput> tensors{torch::from_blob(xRelBatch.data(), {m_maxSeqLen}),
+            torch::from_blob(zRelBatch.data(), {m_maxSeqLen}), torch::from_blob(xAbsBatch.data(), {m_maxSeqLen}),
+            torch::from_blob(zAbsBatch.data(), {m_maxSeqLen}), torch::from_blob(widthBatch.data(), {m_maxSeqLen}),
+            torch::from_blob(adcBatch.data(), {m_maxSeqLen}), torch::from_blob(rrBatch.data(), {m_maxSeqLen}),
+            torch::from_blob(cosBatch.data(), {m_maxSeqLen}), torch::from_blob(sinBatch.data(), {m_maxSeqLen}),
+            torch::from_blob(wpBatch.data(), {m_maxSeqLen}), torch::from_blob(waBatch.data(), {m_maxSeqLen})};
+
         // Collate input
         LArDLHelper::TorchInputVector inputs;
         LArDLHelper::TorchInput input{torch::stack(tensors, 1)};
         input = input.unsqueeze(0); // Add batch dimension
         inputs.emplace_back(input);
-        
+
         // Form input mask
         LArDLHelper::TorchInput inputMask = torch::from_blob(maskBatch.data(), {m_maxSeqLen}).to(torch::kBool);
         inputMask = inputMask.unsqueeze(0); // Add batch dimension
         inputs.emplace_back(inputMask);
 
         LArDLHelper::TorchOutput output;
-        
+
         // Run the input through the trained model
         LArDLHelper::Forward(m_model, inputs, output);
-        
+
         // Get the outputs as tensors - we're assuming batch size of 1, hence squeeze(0) for convenience
         LArDLHelper::TorchOutput classLogits{output.squeeze(0)}; // [N, num_classes]
-        LArDLHelper::TorchOutput classProbs{torch::softmax(classLogits, 1)};        
-        
+        LArDLHelper::TorchOutput classProbs{torch::softmax(classLogits, 1)};
+
         // Save scores
         std::vector<std::string> classLabels({"MIPScore", "HIPScore", "EMTrackScore", "EMShowerScore", "DiffuseScore"});
         for (int i = 0; i < m_maxSeqLen; ++i)
@@ -313,7 +308,7 @@ StatusCode DlHitTrackShowerIdAlgorithm::Infer()
 
             if (iInput >= totalSize)
                 continue;
-            
+
             const CaloHit *const pCaloHit{caloHitVector[iInput]};
             LArCaloHit *const pLArCaloHit{const_cast<LArCaloHit *>(dynamic_cast<const LArCaloHit *>(pCaloHit))};
 
@@ -325,7 +320,7 @@ StatusCode DlHitTrackShowerIdAlgorithm::Infer()
                 const float classScore(classProbs[i][classIndex].item<float>());
                 const std::string classLabel(classLabels.at(classIndex));
                 pLArCaloHit->AddHitScore(classScore, classLabel);
-            }            
+            }
         }
     }
 
@@ -334,8 +329,8 @@ StatusCode DlHitTrackShowerIdAlgorithm::Infer()
 
 //------------------------------------------------------------------------------------------------------------------------------------------
 
-void DlHitTrackShowerIdAlgorithm::FoldToLeading(const lar_content::LArMCParticleHelper::MCContributionMap &mcHitMap, const MCFoldingMap &mcFoldingMap,
-    lar_content::LArMCParticleHelper::MCContributionMap &leadingHitMap) const
+void DlHitTrackShowerIdAlgorithm::FoldToLeading(const lar_content::LArMCParticleHelper::MCContributionMap &mcHitMap,
+    const MCFoldingMap &mcFoldingMap, lar_content::LArMCParticleHelper::MCContributionMap &leadingHitMap) const
 {
     leadingHitMap.clear();
     for (const auto &[pMC, caloHitList] : mcHitMap)
@@ -347,7 +342,7 @@ void DlHitTrackShowerIdAlgorithm::FoldToLeading(const lar_content::LArMCParticle
 
 //------------------------------------------------------------------------------------------------------------------------------------------
 
-void DlHitTrackShowerIdAlgorithm::ConsolidateInstances(const lar_content::LArMCParticleHelper::MCContributionMap &leadingHitMap, 
+void DlHitTrackShowerIdAlgorithm::ConsolidateInstances(const lar_content::LArMCParticleHelper::MCContributionMap &leadingHitMap,
     lar_content::LArMCParticleHelper::MCContributionMap &instanceHitMap) const
 {
     instanceHitMap.clear();
@@ -361,8 +356,8 @@ void DlHitTrackShowerIdAlgorithm::ConsolidateInstances(const lar_content::LArMCP
             if (pdg == E_MINUS || pdg == PHOTON)
             {
                 CaloHitList particleOwnedHits, parentOwnedHits;
-                const LArMCParticle *const pParent{dynamic_cast<const LArMCParticle *>(this->AllocateHitOwner(pLArMC, leadingHitMap,
-                    particleOwnedHits, parentOwnedHits))};
+                const LArMCParticle *const pParent{
+                    dynamic_cast<const LArMCParticle *>(this->AllocateHitOwner(pLArMC, leadingHitMap, particleOwnedHits, parentOwnedHits))};
 
                 if (pParent && !parentOwnedHits.empty())
                     instanceHitMap[pParent].insert(instanceHitMap[pParent].end(), parentOwnedHits.begin(), parentOwnedHits.end());
@@ -372,7 +367,7 @@ void DlHitTrackShowerIdAlgorithm::ConsolidateInstances(const lar_content::LArMCP
             }
             else
             {
-                instanceHitMap[pLArMC].insert(instanceHitMap[pLArMC].end(), caloHitList.begin(), caloHitList.end());                
+                instanceHitMap[pLArMC].insert(instanceHitMap[pLArMC].end(), caloHitList.begin(), caloHitList.end());
             }
         }
     }
@@ -441,8 +436,8 @@ bool DlHitTrackShowerIdAlgorithm::IsTrackLikeEM(const LArMCParticle *const pLArM
 
 //------------------------------------------------------------------------------------------------------------------------------------------
 
-bool DlHitTrackShowerIdAlgorithm::UndergoesBremmstrahlung(const LArMCParticle *const pRoot, const LArMCParticleHelper::MCContributionMap &mcToHitsMap,
-    bool onBremmBranch) const
+bool DlHitTrackShowerIdAlgorithm::UndergoesBremmstrahlung(
+    const LArMCParticle *const pRoot, const LArMCParticleHelper::MCContributionMap &mcToHitsMap, bool onBremmBranch) const
 {
     if (!pRoot)
         return false;
@@ -463,8 +458,8 @@ bool DlHitTrackShowerIdAlgorithm::UndergoesBremmstrahlung(const LArMCParticle *c
 
 //------------------------------------------------------------------------------------------------------------------------------------------
 
-bool DlHitTrackShowerIdAlgorithm::AllHitsCompton(const LArMCParticle *const pRoot, const LArMCParticleHelper::MCContributionMap &mcToHitsMap,
-    bool onBremmBranch) const
+bool DlHitTrackShowerIdAlgorithm::AllHitsCompton(
+    const LArMCParticle *const pRoot, const LArMCParticleHelper::MCContributionMap &mcToHitsMap, bool onBremmBranch) const
 {
     if (!pRoot)
         return false;
@@ -520,9 +515,8 @@ const LArMCParticle *DlHitTrackShowerIdAlgorithm::AllocateHitOwner(const pandora
 
 //------------------------------------------------------------------------------------------------------------------------------------------
 
-void DlHitTrackShowerIdAlgorithm::AllocateHits(const LArMCParticle *const pParent,
-    const LArMCParticleHelper::MCContributionMap &mcHitMap, const CaloHitList &particleHits,
-    CaloHitList &particleOwnedHits, CaloHitList &parentOwnedHits) const
+void DlHitTrackShowerIdAlgorithm::AllocateHits(const LArMCParticle *const pParent, const LArMCParticleHelper::MCContributionMap &mcHitMap,
+    const CaloHitList &particleHits, CaloHitList &particleOwnedHits, CaloHitList &parentOwnedHits) const
 {
     CaloHitList parentHits(mcHitMap.at(pParent).begin(), mcHitMap.at(pParent).end());
     CartesianVector centroid(0, 0, 0);
@@ -543,10 +537,8 @@ void DlHitTrackShowerIdAlgorithm::AllocateHits(const LArMCParticle *const pParen
     std::vector<std::pair<size_t, const CaloHit *>> paired;
     for (size_t i = 0; i < indices.size(); ++i)
         paired.emplace_back(indices[i], parentHitsVector[indices[i]]);
-    std::sort(paired.begin(), paired.end(), [](const std::pair<size_t, const CaloHit *> &a, const std::pair<size_t, const CaloHit *> &b)
-    {
-        return a.first > b.first;
-    });
+    std::sort(paired.begin(), paired.end(),
+        [](const std::pair<size_t, const CaloHit *> &a, const std::pair<size_t, const CaloHit *> &b) { return a.first > b.first; });
 
     for (const CaloHit *const pCaloHit : particleHits)
     {
@@ -562,7 +554,7 @@ void DlHitTrackShowerIdAlgorithm::AllocateHits(const LArMCParticle *const pParen
             const CartesianVector &pos2{pParentHit2->GetPositionVector()};
 
             if (pCaloHit == pParentHit1 || pCaloHit == pParentHit2)
-                continue;          
+                continue;
 
             double entry{0.}, exit{1.};
             auto check_axis = [&](double p1, double p2, double minB, double maxB)
@@ -613,7 +605,8 @@ StatusCode DlHitTrackShowerIdAlgorithm::GetVertexPlanarCoordinates(const HitType
     const CartesianVector &vertex{pVertexList->front()->GetPosition()};
     const CartesianVector projection(LArGeometryHelper::ProjectPosition(this->GetPandora(), vertex, view));
 
-    vx = projection.GetX(); vz = projection.GetZ();
+    vx = projection.GetX();
+    vz = projection.GetZ();
 
     return STATUS_CODE_SUCCESS;
 }

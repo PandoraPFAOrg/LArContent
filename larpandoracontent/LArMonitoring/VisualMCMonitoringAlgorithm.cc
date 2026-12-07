@@ -9,8 +9,8 @@
 #include "Pandora/AlgorithmHeaders.h"
 
 #include "larpandoracontent/LArHelpers/LArMCParticleHelper.h"
-#include "larpandoracontent/LArObjects/LArMCParticle.h"
 #include "larpandoracontent/LArMonitoring/VisualMCMonitoringAlgorithm.h"
+#include "larpandoracontent/LArObjects/LArMCParticle.h"
 
 #include <sstream>
 
@@ -65,17 +65,9 @@ StatusCode VisualMCMonitoringAlgorithm::VisualizeMC()
     MCHitsMap mcHitsMap;
     LArMCParticleHelper::GetMCToHitsMap(*pCaloHitList, mcHitsMap, false);
 
-    std::map<MCProcess, Color> processColorMap{
-        {MC_PROC_UNKNOWN, GRAY},
-        {MC_PROC_PRIMARY, BLACK},
-        {MC_PROC_COMPT,GREEN},
-        {MC_PROC_PHOT,CYAN},
-        {MC_PROC_E_IONI,ORANGE},
-        {MC_PROC_CONV,MAGENTA},
-        {MC_PROC_MU_IONI,ORANGE},
-        {MC_PROC_HAD_IONI,ORANGE},
-        {MC_PROC_PI_PLUS_INELASTIC,YELLOW}
-    };
+    std::map<MCProcess, Color> processColorMap{{MC_PROC_UNKNOWN, GRAY}, {MC_PROC_PRIMARY, BLACK}, {MC_PROC_COMPT, GREEN},
+        {MC_PROC_PHOT, CYAN}, {MC_PROC_E_IONI, ORANGE}, {MC_PROC_CONV, MAGENTA}, {MC_PROC_MU_IONI, ORANGE}, {MC_PROC_HAD_IONI, ORANGE},
+        {MC_PROC_PI_PLUS_INELASTIC, YELLOW}};
     for (const auto &[pMC, hits] : mcHitsMap)
     {
         const MCParticleList &parentList{pMC->GetParentList()};

@@ -223,7 +223,7 @@ protected:
      *
      *  @param  pMasterCaloHit the address of the CaloHit in the master pandora instance
      *  @param  pWorkerCaloHit the address of the CaloHit in the worker pandora instance
-     */    
+     */
     pandora::StatusCode CopyWorkerHitsBackToMaster(const pandora::CaloHit *const pMasterCaloHit, const pandora::CaloHit *const pWorkerCaloHit) const;
 
     /**

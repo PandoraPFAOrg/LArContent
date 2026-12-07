@@ -359,8 +359,7 @@ void LArMCParticleHelper::GetAllAncestorMCParticles(const pandora::MCParticle *c
 
 //------------------------------------------------------------------------------------------------------------------------------------------
 
-void LArMCParticleHelper::GetMCToHitsMap(const CaloHitList &caloHitList2D, LArMCParticleHelper::MCContributionMap &mcToHitsMap, 
-    const bool allowHitSharing)
+void LArMCParticleHelper::GetMCToHitsMap(const CaloHitList &caloHitList2D, LArMCParticleHelper::MCContributionMap &mcToHitsMap, const bool allowHitSharing)
 {
     for (const CaloHit *const pCaloHit : caloHitList2D)
     {
@@ -460,17 +459,17 @@ const MCParticle *LArMCParticleHelper::GetPrimaryMCParticle(const MCParticle *co
     // Navigate downward through MC parent/daughter links - return the first long-lived charged particle
     for (MCParticleVector::const_reverse_iterator iter = mcVector.rbegin(), iterEnd = mcVector.rend(); iter != iterEnd; ++iter)
     {
-        if(useIsVisible)
+        if (useIsVisible)
         {
-        const MCParticle *const pNextParticle = *iter;
+            const MCParticle *const pNextParticle = *iter;
 
-        if (LArMCParticleHelper::IsVisible(pNextParticle))
-            return pNextParticle;
+            if (LArMCParticleHelper::IsVisible(pNextParticle))
+                return pNextParticle;
         }
         else
         {
             const MCParticle *const pNextParticle = *iter;
-            if(!IsNeutrino(pNextParticle))
+            if (!IsNeutrino(pNextParticle))
             {
                 return pNextParticle;
             }
