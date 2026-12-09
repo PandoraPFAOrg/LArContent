@@ -240,6 +240,10 @@ StatusCode DlSlicingAlgorithm::Infer()
             float minDistance{std::numeric_limits<float>::max()};
             for (int j = 0; j < i; ++j)
                 minDistance = std::min(minDistance, (foundVertices[i] - foundVertices[j]).GetMagnitude());
+
+            // INFO: The final column is a scaled distance to the nearest better vertex candidate, with a max value of 3.0.
+            //       Used to allow the model to ignore candidates that are too close to a better candidate.
+            //       The first candidate is always given a value of 3.0, as it is the best candidate by definition.
             row[4] = (i == 0) ? 3.f : std::min(minDistance / m_positionScale, 3.f);
         }
 
@@ -399,6 +403,7 @@ StatusCode DlSlicingAlgorithm::ExtractCandidateVertices(
             valid.push_back(static_cast<int>(i));
     }
 
+    // INFO: Sort the valid candidates by descending vertex score, so that the best candidates are considered first in the NMS step.
     std::stable_sort(valid.begin(), valid.end(), [&](const int a, const int b) { return logitData[a] > logitData[b]; });
 
     const float radiusSq = m_nmsRadius * m_nmsRadius;
