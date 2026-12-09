@@ -42,6 +42,8 @@ namespace lar_dl_content
 DlSlicingAlgorithm::DlSlicingAlgorithm() :
     m_vertexScoreThreshold{0.5f},
     m_nmsRadius{8.0f},
+    m_energyScale{10.0f},
+    m_positionScale{100.0f},
     m_trainingMode{false}
 {
 }
@@ -238,7 +240,7 @@ StatusCode DlSlicingAlgorithm::Infer()
             float minDistance{std::numeric_limits<float>::max()};
             for (int j = 0; j < i; ++j)
                 minDistance = std::min(minDistance, (foundVertices[i] - foundVertices[j]).GetMagnitude());
-            row[4] = (i == 0) ? 3.f : std::min(minDistance / 100.f, 3.f);
+            row[4] = (i == 0) ? 3.f : std::min(minDistance / m_positionScale, 3.f);
         }
 
         // ATTN: Populate the final input tensor with per hit features, embeddings,
@@ -358,7 +360,7 @@ StatusCode DlSlicingAlgorithm::BuildInput(LArDLHelper::TorchInputVector &inputs,
     xTensor = torch::empty({numNodes, numFeatures}, torch::kFloat32);
 
     // ATTN: Fake batch tensor (inference only has a single batch)
-    torch::Tensor batchTensor = torch::zeros(numNodes, torch::kLong);
+    torch::Tensor batchTensor = torch::zeros({numNodes}, torch::kLong);
 
     float *posTensorPtr = posTensor.data_ptr<float>();
     float *xTensorPtr = xTensor.data_ptr<float>();
@@ -439,9 +441,24 @@ StatusCode DlSlicingAlgorithm::ReadSettings(const TiXmlHandle xmlHandle)
 
     PANDORA_RETURN_RESULT_IF(STATUS_CODE_SUCCESS, !=, XmlHelper::ReadValue(xmlHandle, "OutputClusterListName", m_outputClusterListName));
     PANDORA_RETURN_RESULT_IF(STATUS_CODE_SUCCESS, !=, XmlHelper::ReadValue(xmlHandle, "OutputVertexListName", m_outputVertexListName));
+    PANDORA_RETURN_RESULT_IF_AND_IF( STATUS_CODE_SUCCESS, STATUS_CODE_NOT_FOUND, !=, XmlHelper::ReadValue(xmlHandle, "EnergyScale", m_energyScale));
+    PANDORA_RETURN_RESULT_IF_AND_IF(STATUS_CODE_SUCCESS, STATUS_CODE_NOT_FOUND, !=, XmlHelper::ReadValue(xmlHandle, "PositionScale", m_positionScale));
+
     PANDORA_RETURN_RESULT_IF_AND_IF(
         STATUS_CODE_SUCCESS, STATUS_CODE_NOT_FOUND, !=, XmlHelper::ReadValue(xmlHandle, "VertexScoreThreshold", m_vertexScoreThreshold));
+    if (m_vertexScoreThreshold <= 0.f || m_vertexScoreThreshold >= 1.f)
+    {
+        std::cout << "DlSlicingAlgorithm::ReadSettings - Invalid vertex score threshold: " << m_vertexScoreThreshold
+                  << ". Must be in the range (0, 1)." << std::endl;
+        return STATUS_CODE_INVALID_PARAMETER;
+    }
+
     PANDORA_RETURN_RESULT_IF_AND_IF(STATUS_CODE_SUCCESS, STATUS_CODE_NOT_FOUND, !=, XmlHelper::ReadValue(xmlHandle, "NmsRadius", m_nmsRadius));
+    if (m_nmsRadius <= 0.f)
+    {
+        std::cout << "DlSlicingAlgorithm::ReadSettings - Invalid NMS radius: " << m_nmsRadius << ". Must be positive." << std::endl;
+        return STATUS_CODE_INVALID_PARAMETER;
+    }
 
     return STATUS_CODE_SUCCESS;
 }

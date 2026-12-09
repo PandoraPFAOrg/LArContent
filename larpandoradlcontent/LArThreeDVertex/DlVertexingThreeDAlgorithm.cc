@@ -33,7 +33,9 @@ namespace lar_dl_content
 {
 
 DlThreeDVertexingAlgorithm::DlThreeDVertexingAlgorithm() :
-    m_pass{1}
+    m_pass{1},
+    m_cropRadiusSq{30.0f * 30.0f},
+    m_energyScale{10.0f}
 {
 }
 
@@ -134,7 +136,6 @@ StatusCode DlThreeDVertexingAlgorithm::RunPass1()
             std::string temporaryListName;
             PANDORA_RETURN_RESULT_IF(STATUS_CODE_SUCCESS, !=, PandoraContentApi::CreateTemporaryListAndSetCurrent(*this, pVertexList, temporaryListName));
 
-            // TODO: First vertex? All vertices? Can we pick the best or something?
             PandoraContentApi::Vertex::Parameters parameters;
             parameters.m_position = matchedVertices.front();
             parameters.m_vertexLabel = VERTEX_INTERACTION;
@@ -231,8 +232,6 @@ StatusCode DlThreeDVertexingAlgorithm::RunModel(const pandora::CaloHitList &calo
         foundVertex = nodes[bestIndex];
     }
 
-    // TODO: We do also have the per hit scores here if useful to be stored in the event context etc?
-
     const VertexList *pVertexList{nullptr};
     std::string temporaryListName;
     PANDORA_RETURN_RESULT_IF(STATUS_CODE_SUCCESS, !=, PandoraContentApi::CreateTemporaryListAndSetCurrent(*this, pVertexList, temporaryListName));
@@ -258,17 +257,15 @@ StatusCode DlThreeDVertexingAlgorithm::GetNodeData(const CaloHitList &caloHits, 
     nodes.reserve(caloHits.size());
     node_features.reserve(caloHits.size());
 
-    const float cropRadiusSq = 30.0f * 30.0f;
-
     for (const auto pCaloHit : caloHits)
     {
         if (nullptr == pCaloHit)
             continue;
 
-        if (cropVertex == nullptr || ((pCaloHit->GetPositionVector() - *cropVertex).GetMagnitudeSquared() <= cropRadiusSq))
+        if (cropVertex == nullptr || ((pCaloHit->GetPositionVector() - *cropVertex).GetMagnitudeSquared() <= m_cropRadiusSq))
         {
             nodes.push_back(pCaloHit->GetPositionVector());
-            node_features.push_back({pCaloHit->GetInputEnergy() / 10.f});
+            node_features.push_back({pCaloHit->GetInputEnergy() / m_energyScale});
         }
     }
 
@@ -290,7 +287,7 @@ StatusCode DlThreeDVertexingAlgorithm::BuildInput(
     posTensor = torch::empty({numNodes, 3}, torch::kFloat32);
     xTensor = torch::empty({numNodes, numFeatures}, torch::kFloat32);
 
-    torch::Tensor batchTensor = torch::zeros(numNodes, torch::kLong);
+    torch::Tensor batchTensor = torch::zeros({numNodes}, torch::kLong);
     float *posTensorPtr = posTensor.data_ptr<float>();
     float *xTensorPtr = xTensor.data_ptr<float>();
 
@@ -333,6 +330,10 @@ StatusCode DlThreeDVertexingAlgorithm::ReadSettings(const TiXmlHandle xmlHandle)
         std::cout << "DlThreeDVertexingAlgorithm::ReadSettings - Pass 2 requires an input vertex list name, but it is missing." << std::endl;
         return STATUS_CODE_FAILURE;
     }
+
+    PANDORA_RETURN_RESULT_IF(STATUS_CODE_SUCCESS, !=, XmlHelper::ReadValue(xmlHandle, "CropRadius", m_cropRadiusSq));
+    m_cropRadiusSq *= m_cropRadiusSq;
+    PANDORA_RETURN_RESULT_IF(STATUS_CODE_SUCCESS, !=, XmlHelper::ReadValue(xmlHandle, "EnergyScale", m_energyScale));
 
     return STATUS_CODE_SUCCESS;
 }

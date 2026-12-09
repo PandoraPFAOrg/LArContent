@@ -77,6 +77,8 @@ private:
     std::string m_caloHitListName;      ///< The name of the input CaloHit list.
     std::string m_outputVertexListName; ///< The name of the output Vertex list to create with the predicted vertices.
     std::string m_inputVertexListName;  ///< The name of the input Vertex list.
+    float m_cropRadiusSq;               ///< The squared radius to crop around the input vertex for pass 2.
+    float m_energyScale;                ///< The energy scale to apply to the input features.
 };
 
 } // namespace lar_dl_content
