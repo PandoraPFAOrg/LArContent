@@ -26,6 +26,8 @@ void DeltaRayShowerHitsTool::Run(ThreeDHitCreationAlgorithm *const pAlgorithm, c
     if (PandoraContentApi::GetSettings(*pAlgorithm)->ShouldDisplayAlgorithmInfo())
         std::cout << "----> Running Algorithm Tool: " << this->GetInstanceName() << ", " << this->GetType() << std::endl;
 
+    m_useGeometryConstraints = pAlgorithm->GetUseDetailedGeometry();
+
     try
     {
         if (!LArPfoHelper::IsShower(pPfo) || (1 != pPfo->GetParentPfoList().size()))
@@ -71,6 +73,38 @@ void DeltaRayShowerHitsTool::CreateDeltaRayShowerHits3D(
                 const CartesianVector thisPosition3D(pCaloHit3D->GetPositionVector());
                 const CartesianVector thisPosition2D(LArGeometryHelper::ProjectPosition(this->GetPandora(), thisPosition3D, hitType));
                 const float thisDistanceSquared((pCaloHit2D->GetPositionVector() - thisPosition2D).GetMagnitudeSquared());
+
+                if (m_useGeometryConstraints)
+                {
+                    const LArCaloHit *pLArCaloHit2D{dynamic_cast<const LArCaloHit *>(pCaloHit2D)};
+                    const LArCaloHit *pLArCaloHit3D{dynamic_cast<const LArCaloHit *>(pCaloHit3D)};
+        
+                    if (pLArCaloHit2D == nullptr || pLArCaloHit3D == nullptr)
+                        throw StatusCodeException(STATUS_CODE_FAILURE);
+
+                    // Check the readout volume
+                    const LArReadoutVolume &hitVolume2D{LArGeometryHelper::GetReadoutVolume(this->GetPandora(), *pLArCaloHit2D)};
+                    const LArReadoutVolume &hitVolume3D{LArGeometryHelper::GetReadoutVolume(this->GetPandora(), *pLArCaloHit3D)};
+                    if (hitVolume2D.GetId() != hitVolume3D.GetId())
+                        continue;
+
+                    // Get the underlying 2D hit from the 3D hit to check channel overlaps        
+                    const CaloHit *const pParentCaloHit{static_cast<const CaloHit*>(pCaloHit3D->GetParentAddress())};
+                    if (pParentCaloHit == nullptr)
+                        continue;
+
+                    const LArCaloHit *const pParentLArCaloHit{dynamic_cast<const LArCaloHit*>(pParentCaloHit)};
+                    if (pParentLArCaloHit == nullptr)
+                        continue;
+
+                    // Check the readout channel of the calo hit falls within the range of geometric matches to the seed channel
+                    const LArReadoutChannel &hitChannel2D{LArGeometryHelper::GetReadoutChannel(this->GetPandora(), *pLArCaloHit2D)};
+                    const LArReadoutChannel::ChannelInterval &channelInterval{hitChannel2D.GetChannelInterval(pParentLArCaloHit->GetHitType())};
+                    const unsigned int parentChannelId{LArGeometryHelper::GetReadoutChannel(this->GetPandora(), *pParentLArCaloHit).GetId()};
+                                                        
+                    if (parentChannelId < channelInterval.first || parentChannelId > channelInterval.second)
+                        continue;
+                }
 
                 if (thisDistanceSquared < closestDistanceSquared)
                 {

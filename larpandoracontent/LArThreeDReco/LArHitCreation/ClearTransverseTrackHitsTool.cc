@@ -43,8 +43,6 @@ void ClearTransverseTrackHitsTool::GetTransverseTrackHit3D(const MatchedSlidingF
                 const LArReadoutVolume &volume{LArGeometryHelper::GetReadoutVolume(this->GetPandora(), *dynamic_cast<const LArCaloHit*>(pCaloHit2D))};
                 if (LArGeometryHelper::IsPoint2DInReadoutVolume(position1, volume, hitType1))
                     fitPositionList1.push_back(position1);
-//                else
-//                    std::cout << "Extrapolated position not in expected volume" << std::endl;
             }
             else
                 fitPositionList1.push_back(position1);

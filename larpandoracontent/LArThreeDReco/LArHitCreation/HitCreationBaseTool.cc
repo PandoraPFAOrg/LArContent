@@ -142,11 +142,12 @@ void HitCreationBaseTool::GetBestPosition3D(const HitType hitType, const Cartesi
 
     if (m_useGeometryConstraints)
     {
-        const LArReadoutVolume &volume{LArGeometryHelper::GetReadoutVolume(this->GetPandora(), *dynamic_cast<const LArCaloHit*>(pCaloHit2D))};
-        if (!LArGeometryHelper::IsPoint3DInReadoutVolume(position3D, volume))
+        const LArCaloHit *const pLArCaloHit2D{dynamic_cast<const LArCaloHit*>(pCaloHit2D)};
+        if (pLArCaloHit2D != nullptr)
         {
-//            std::cout << "HitCreationBaseTool::GetBestPositon3D (2 view): 3D point not in the same readout volume as the 2D hit" << std::endl;
-            chi2X = 999;
+            const LArReadoutVolume &volume{LArGeometryHelper::GetReadoutVolume(this->GetPandora(), *pLArCaloHit2D)};
+            if (!LArGeometryHelper::IsPoint3DInReadoutVolume(position3D, volume))
+                chi2X = 999;
         }
     }
     protoHit.SetPosition3D(position3D, chi2X);
@@ -170,8 +171,6 @@ StatusCode HitCreationBaseTool::ReadSettings(const pandora::TiXmlHandle xmlHandl
     }
 
     PANDORA_RETURN_RESULT_IF_AND_IF(STATUS_CODE_SUCCESS, STATUS_CODE_NOT_FOUND, !=, XmlHelper::ReadValue(xmlHandle, "ChiSquaredCut", m_chiSquaredCut));
-
-//    PANDORA_RETURN_RESULT_IF_AND_IF(STATUS_CODE_SUCCESS, STATUS_CODE_NOT_FOUND, !=, XmlHelper::ReadValue(xmlHandle, "UseGeometryConstraints", m_useGeometryConstraints));
 
     return STATUS_CODE_SUCCESS;
 }

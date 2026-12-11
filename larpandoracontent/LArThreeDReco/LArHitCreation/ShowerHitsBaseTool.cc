@@ -99,7 +99,6 @@ void ShowerHitsBaseTool::FilterCaloHits(
         }
 
         const float deltaX(pCaloHit->GetPositionVector().GetX() - x);
-
         if (std::fabs(deltaX) < m_xTolerance)
             outputCaloHitVector.push_back(pCaloHit);
     }

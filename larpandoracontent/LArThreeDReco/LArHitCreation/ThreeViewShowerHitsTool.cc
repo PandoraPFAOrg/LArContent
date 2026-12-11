@@ -36,7 +36,6 @@ void ThreeViewShowerHitsTool::GetShowerHit3D(const CaloHitVector &caloHitVector1
     const HitType hitType2D(pCaloHit2D->GetHitType());
     const float position2D(pCaloHit2D->GetPositionVector().GetZ());
 
-    //std::cout << "Looking at hit " << pCaloHit2D << " in view " << hitType2D << std::endl;
     for (const CaloHit *const pCaloHit1 : caloHitVector1)
     {
         const CartesianVector &position1(pCaloHit1->GetPositionVector());
@@ -44,6 +43,22 @@ void ThreeViewShowerHitsTool::GetShowerHit3D(const CaloHitVector &caloHitVector1
 
         for (const CaloHit *const pCaloHit2 : caloHitVector2)
         {
+            // The base class checks both pCaloHit1 and 2 are compatible with pCaloHit2D but not eachother
+            if (m_useGeometryConstraints)
+            {
+                const LArCaloHit *pLArCaloHit1{dynamic_cast<const LArCaloHit *>(pCaloHit1)};
+                const LArCaloHit *pLArCaloHit2{dynamic_cast<const LArCaloHit *>(pCaloHit2)};
+
+                if (pLArCaloHit1 == nullptr || pLArCaloHit2 == nullptr)
+                    continue;
+
+                const LArReadoutChannel &view1HitChannel{LArGeometryHelper::GetReadoutChannel(this->GetPandora(), *pLArCaloHit1)};
+                const LArReadoutChannel::ChannelInterval &channelInterval{view1HitChannel.GetChannelInterval(hitType2)};
+                const unsigned int view2HitChannelId{LArGeometryHelper::GetReadoutChannel(this->GetPandora(), *pLArCaloHit2).GetId()};
+                if (view2HitChannelId < channelInterval.first || view2HitChannelId > channelInterval.second)
+                    continue;
+            }
+
             const CartesianVector &position2(pCaloHit2->GetPositionVector());
 
             if (std::fabs(position2.GetZ() - prediction) > m_zTolerance)
