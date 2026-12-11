@@ -32,7 +32,6 @@ void TransverseTrackHitsBaseTool::GetTrackHits3D(
 
             if (protoHit.IsPositionSet() && (protoHit.GetChi2() < m_chiSquaredCut))
                 protoHitVector.push_back(protoHit);
-
         }
         catch (StatusCodeException &)
         {

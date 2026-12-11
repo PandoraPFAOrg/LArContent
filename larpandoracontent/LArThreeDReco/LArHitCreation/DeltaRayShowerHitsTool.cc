@@ -77,16 +77,16 @@ void DeltaRayShowerHitsTool::CreateDeltaRayShowerHits3D(
                 if (m_useGeometryConstraints)
                 {
                     const LArCaloHit *pLArCaloHit2D{dynamic_cast<const LArCaloHit *>(pCaloHit2D)};
-        
+
                     if (pLArCaloHit2D == nullptr)
                         throw StatusCodeException(STATUS_CODE_FAILURE);
 
-                    // Get the underlying 2D hit from the 3D hit to check channel overlaps        
-                    const CaloHit *const pParentCaloHit{static_cast<const CaloHit*>(pCaloHit3D->GetParentAddress())};
+                    // Get the underlying 2D hit from the 3D hit to check channel overlaps
+                    const CaloHit *const pParentCaloHit{static_cast<const CaloHit *>(pCaloHit3D->GetParentAddress())};
                     if (pParentCaloHit == nullptr)
                         continue;
 
-                    const LArCaloHit *const pParentLArCaloHit{dynamic_cast<const LArCaloHit*>(pParentCaloHit)};
+                    const LArCaloHit *const pParentLArCaloHit{dynamic_cast<const LArCaloHit *>(pParentCaloHit)};
                     if (pParentLArCaloHit == nullptr)
                         continue;
 
@@ -100,7 +100,7 @@ void DeltaRayShowerHitsTool::CreateDeltaRayShowerHits3D(
                     const LArReadoutChannel &hitChannel2D{LArGeometryHelper::GetReadoutChannel(this->GetPandora(), *pLArCaloHit2D)};
                     const LArReadoutChannel::ChannelInterval &channelInterval{hitChannel2D.GetChannelInterval(pParentLArCaloHit->GetHitType())};
                     const unsigned int parentChannelId{LArGeometryHelper::GetReadoutChannel(this->GetPandora(), *pParentLArCaloHit).GetId()};
-                                                        
+
                     if (parentChannelId < channelInterval.first || parentChannelId > channelInterval.second)
                         continue;
                 }

@@ -48,12 +48,12 @@ void MultiValuedTransverseTrackHitsTool::GetTransverseTrackHit3D(const MatchedSl
     if (m_useGeometryConstraints)
     {
         CartesianPointVector goodPoints1, goodPoints2;
-        const LArReadoutVolume &volume{LArGeometryHelper::GetReadoutVolume(this->GetPandora(), *dynamic_cast<const LArCaloHit*>(pCaloHit2D))};
+        const LArReadoutVolume &volume{LArGeometryHelper::GetReadoutVolume(this->GetPandora(), *dynamic_cast<const LArCaloHit *>(pCaloHit2D))};
         for (auto const &fitPos : fitPositionList1)
             if (LArGeometryHelper::IsPoint2DInReadoutVolume(fitPos, volume, hitType1))
                 goodPoints1.push_back(fitPos);
-        fitPositionList1 = goodPoints1;        
-    
+        fitPositionList1 = goodPoints1;
+
         for (auto const &fitPos : fitPositionList2)
             if (LArGeometryHelper::IsPoint2DInReadoutVolume(fitPos, volume, hitType2))
                 goodPoints2.push_back(fitPos);

@@ -55,8 +55,10 @@ void LongitudinalTrackHitsBaseTool::GetVertexAndEndPositions(const MatchedSlidin
     MatchedSlidingFitMap &outputSlidingFitMap, CartesianVector &bestVtx3D, CartesianVector &bestEnd3D) const
 {
     const std::array<HitType, 3> hitTypes{TPC_VIEW_U, TPC_VIEW_V, TPC_VIEW_W};
-    const std::array<MatchedSlidingFitMap::const_iterator, 3> iterators{inputSlidingFitMap.find(TPC_VIEW_U), inputSlidingFitMap.find(TPC_VIEW_V), inputSlidingFitMap.find(TPC_VIEW_W)};
-    const std::array<bool, 3> found{iterators[0] != inputSlidingFitMap.end(), iterators[1] != inputSlidingFitMap.end(), iterators[2] != inputSlidingFitMap.end()};
+    const std::array<MatchedSlidingFitMap::const_iterator, 3> iterators{
+        inputSlidingFitMap.find(TPC_VIEW_U), inputSlidingFitMap.find(TPC_VIEW_V), inputSlidingFitMap.find(TPC_VIEW_W)};
+    const std::array<bool, 3> found{
+        iterators[0] != inputSlidingFitMap.end(), iterators[1] != inputSlidingFitMap.end(), iterators[2] != inputSlidingFitMap.end()};
 
     std::array<bool, 3> useView{false, false, false};
     float bestChi2(std::numeric_limits<float>::max());
@@ -87,25 +89,25 @@ void LongitudinalTrackHitsBaseTool::GetVertexAndEndPositions(const MatchedSlidin
         for (unsigned int v1 = 0; v1 < 3; ++v1)
         {
             const unsigned int v2{(v1 + 1) % 3};
-        
+
             if (!found[v1] || !found[v2])
                 continue;
-        
+
             this->UpdateBestPosition(hitTypes[v1], hitTypes[v2], vtx[v1], vtx[v2], vtx3D, vtxChi2);
             this->UpdateBestPosition(hitTypes[v1], hitTypes[v2], end[v1], end[v2], end3D, endChi2);
         }
 
         std::array<bool, 3> matched{false, false, false};
         unsigned int matchedViews{0};
-        
+
         for (unsigned int v = 0; v < 3; ++v)
         {
             if (!found[v])
                 continue;
-        
+
             const CartesianVector projVtx{LArGeometryHelper::ProjectPosition(this->GetPandora(), vtx3D, hitTypes[v])};
             const CartesianVector projEnd{LArGeometryHelper::ProjectPosition(this->GetPandora(), end3D, hitTypes[v])};
-        
+
             if ((end[v] - vtx[v]).GetMagnitudeSquared() > m_minTrackLengthSquared &&
                 (projVtx - vtx[v]).GetMagnitudeSquared() < std::min(m_vtxDisplacementCutSquared, (projVtx - end[v]).GetMagnitudeSquared()) &&
                 (projEnd - end[v]).GetMagnitudeSquared() < std::min(m_vtxDisplacementCutSquared, (projEnd - vtx[v]).GetMagnitudeSquared()))
@@ -117,7 +119,7 @@ void LongitudinalTrackHitsBaseTool::GetVertexAndEndPositions(const MatchedSlidin
 
         if (matchedViews < 2)
             continue;
-        
+
         if (vtxChi2 + endChi2 < bestChi2)
         {
             bestVtx3D = vtx3D;
@@ -127,7 +129,7 @@ void LongitudinalTrackHitsBaseTool::GetVertexAndEndPositions(const MatchedSlidin
         }
     }
 
-    // Store the outputs        
+    // Store the outputs
     for (unsigned int v = 0; v < 3; ++v)
         if (useView[v])
             outputSlidingFitMap.insert(MatchedSlidingFitMap::value_type(iterators[v]->first, iterators[v]->second));

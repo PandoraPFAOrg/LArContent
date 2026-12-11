@@ -69,9 +69,6 @@ StatusCode ThreeDHitCreationAlgorithm::Run()
 
     for (const ParticleFlowObject *const pPfo : pfoVector)
     {
-        const unsigned int nPfoHits{LArPfoHelper::GetNumberOfTwoDHits(pPfo)};
-        std::cout << " ====== Processing Pfo " << pPfo << " with " << nPfoHits << " 2D hits ======" << std::endl;
-
         ProtoHitVector protoHitVector;
 
         for (HitCreationBaseTool *const pHitCreationTool : m_algorithmToolVector)
@@ -96,9 +93,6 @@ StatusCode ThreeDHitCreationAlgorithm::Run()
         this->AddThreeDHitsToPfo(pPfo, newThreeDHits);
 
         allNewThreeDHits.insert(allNewThreeDHits.end(), newThreeDHits.begin(), newThreeDHits.end());
-
-        std::cout << "Final: Percentage of hits made in 3D = " << 100.f * newThreeDHits.size() / nPfoHits << std::endl;
-//        std::cout << "3D Shower hits fraction: " << protoHitVector.size() / static_cast<float>(LArPfoHelper::GetNumberOfTwoDHits(pPfo)) << std::endl;
     }
 
     if (!allNewThreeDHits.empty())

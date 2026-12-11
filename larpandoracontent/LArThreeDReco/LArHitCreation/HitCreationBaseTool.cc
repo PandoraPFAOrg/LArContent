@@ -110,7 +110,7 @@ void HitCreationBaseTool::GetBestPosition3D(const HitType hitType1, const HitTyp
 
     if (m_useGeometryConstraints)
     {
-        const LArReadoutVolume &volume{LArGeometryHelper::GetReadoutVolume(this->GetPandora(), *dynamic_cast<const LArCaloHit*>(pCaloHit2D))};
+        const LArReadoutVolume &volume{LArGeometryHelper::GetReadoutVolume(this->GetPandora(), *dynamic_cast<const LArCaloHit *>(pCaloHit2D))};
         if (!LArGeometryHelper::IsPoint3DInReadoutVolume(position3D, volume))
             chi2 = 999;
     }
@@ -142,7 +142,7 @@ void HitCreationBaseTool::GetBestPosition3D(const HitType hitType, const Cartesi
 
     if (m_useGeometryConstraints)
     {
-        const LArCaloHit *const pLArCaloHit2D{dynamic_cast<const LArCaloHit*>(pCaloHit2D)};
+        const LArCaloHit *const pLArCaloHit2D{dynamic_cast<const LArCaloHit *>(pCaloHit2D)};
         if (pLArCaloHit2D != nullptr)
         {
             const LArReadoutVolume &volume{LArGeometryHelper::GetReadoutVolume(this->GetPandora(), *pLArCaloHit2D)};

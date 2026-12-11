@@ -6,9 +6,9 @@
  *  $Log: $
  */
 
-#include "Pandora/AlgorithmHeaders.h"
-#include "Geometry/LArReadoutVolume.h"
 #include "Geometry/LArReadoutChannel.h"
+#include "Geometry/LArReadoutVolume.h"
+#include "Pandora/AlgorithmHeaders.h"
 
 #include "larpandoracontent/LArHelpers/LArGeometryHelper.h"
 #include "larpandoracontent/LArHelpers/LArPfoHelper.h"
@@ -83,8 +83,7 @@ void ShowerHitsBaseTool::GetShowerHits3D(const CaloHitVector &inputTwoDHits, con
 
 //------------------------------------------------------------------------------------------------------------------------------------------
 
-void ShowerHitsBaseTool::FilterCaloHits(
-    const CaloHit *const pSeedHit, const CaloHitVector &inputCaloHitVector, CaloHitVector &outputCaloHitVector) const
+void ShowerHitsBaseTool::FilterCaloHits(const CaloHit *const pSeedHit, const CaloHitVector &inputCaloHitVector, CaloHitVector &outputCaloHitVector) const
 {
     for (const CaloHit *const pCaloHit : inputCaloHitVector)
     {
@@ -100,7 +99,7 @@ void ShowerHitsBaseTool::FilterCaloHits(
             const LArReadoutVolume &seedHitVolume{LArGeometryHelper::GetReadoutVolume(this->GetPandora(), *pLArSeedHit)};
             const LArReadoutVolume &caloHitVolume{LArGeometryHelper::GetReadoutVolume(this->GetPandora(), *pLArCaloHit)};
             if (seedHitVolume.GetId() != caloHitVolume.GetId())
-                continue;           
+                continue;
 
             // Check the readout channel of the calo hit falls within the range of geometric matches to the seed channel
             const LArReadoutChannel &seedHitChannel{LArGeometryHelper::GetReadoutChannel(this->GetPandora(), *pLArSeedHit)};

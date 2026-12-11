@@ -60,10 +60,10 @@ private:
      *  @param  inputCaloHitVector the input calo hit vector
      *  @param  outputCaloHitVector to receive the output calo hit vector
      */
-    void FilterCaloHits(const pandora::CaloHit *const pSeedHit, const pandora::CaloHitVector &inputCaloHitVector, 
+    void FilterCaloHits(const pandora::CaloHit *const pSeedHit, const pandora::CaloHitVector &inputCaloHitVector,
         pandora::CaloHitVector &outputCaloHitVector) const;
 
-    float m_xTolerance;    ///< The x tolerance to use when looking for associated calo hits between views
+    float m_xTolerance; ///< The x tolerance to use when looking for associated calo hits between views
 };
 
 } // namespace lar_content
