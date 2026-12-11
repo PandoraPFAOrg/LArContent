@@ -77,16 +77,9 @@ void DeltaRayShowerHitsTool::CreateDeltaRayShowerHits3D(
                 if (m_useGeometryConstraints)
                 {
                     const LArCaloHit *pLArCaloHit2D{dynamic_cast<const LArCaloHit *>(pCaloHit2D)};
-                    const LArCaloHit *pLArCaloHit3D{dynamic_cast<const LArCaloHit *>(pCaloHit3D)};
         
-                    if (pLArCaloHit2D == nullptr || pLArCaloHit3D == nullptr)
+                    if (pLArCaloHit2D == nullptr)
                         throw StatusCodeException(STATUS_CODE_FAILURE);
-
-                    // Check the readout volume
-                    const LArReadoutVolume &hitVolume2D{LArGeometryHelper::GetReadoutVolume(this->GetPandora(), *pLArCaloHit2D)};
-                    const LArReadoutVolume &hitVolume3D{LArGeometryHelper::GetReadoutVolume(this->GetPandora(), *pLArCaloHit3D)};
-                    if (hitVolume2D.GetId() != hitVolume3D.GetId())
-                        continue;
 
                     // Get the underlying 2D hit from the 3D hit to check channel overlaps        
                     const CaloHit *const pParentCaloHit{static_cast<const CaloHit*>(pCaloHit3D->GetParentAddress())};
@@ -95,6 +88,12 @@ void DeltaRayShowerHitsTool::CreateDeltaRayShowerHits3D(
 
                     const LArCaloHit *const pParentLArCaloHit{dynamic_cast<const LArCaloHit*>(pParentCaloHit)};
                     if (pParentLArCaloHit == nullptr)
+                        continue;
+
+                    // Check the readout volume
+                    const LArReadoutVolume &hitVolume2D{LArGeometryHelper::GetReadoutVolume(this->GetPandora(), *pLArCaloHit2D)};
+                    const LArReadoutVolume &parentHitVolume{LArGeometryHelper::GetReadoutVolume(this->GetPandora(), *pParentLArCaloHit)};
+                    if (hitVolume2D.GetId() != parentHitVolume.GetId())
                         continue;
 
                     // Check the readout channel of the calo hit falls within the range of geometric matches to the seed channel

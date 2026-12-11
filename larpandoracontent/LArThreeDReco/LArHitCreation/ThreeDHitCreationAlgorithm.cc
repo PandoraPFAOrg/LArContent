@@ -30,7 +30,8 @@ ThreeDHitCreationAlgorithm::ThreeDHitCreationAlgorithm() :
     m_slidingFitHalfWindow(10),
     m_nHitRefinementIterations(10),
     m_sigma3DFitMultiplier(0.2),
-    m_iterationMaxChi2Ratio(1.)
+    m_iterationMaxChi2Ratio(1.),
+    m_useDetailedGeometry(false)
 {
 }
 
@@ -68,6 +69,9 @@ StatusCode ThreeDHitCreationAlgorithm::Run()
 
     for (const ParticleFlowObject *const pPfo : pfoVector)
     {
+        const unsigned int nPfoHits{LArPfoHelper::GetNumberOfTwoDHits(pPfo)};
+        std::cout << " ====== Processing Pfo " << pPfo << " with " << nPfoHits << " 2D hits ======" << std::endl;
+
         ProtoHitVector protoHitVector;
 
         for (HitCreationBaseTool *const pHitCreationTool : m_algorithmToolVector)
@@ -92,6 +96,9 @@ StatusCode ThreeDHitCreationAlgorithm::Run()
         this->AddThreeDHitsToPfo(pPfo, newThreeDHits);
 
         allNewThreeDHits.insert(allNewThreeDHits.end(), newThreeDHits.begin(), newThreeDHits.end());
+
+        std::cout << "Final: Percentage of hits made in 3D = " << 100.f * newThreeDHits.size() / nPfoHits << std::endl;
+//        std::cout << "3D Shower hits fraction: " << protoHitVector.size() / static_cast<float>(LArPfoHelper::GetNumberOfTwoDHits(pPfo)) << std::endl;
     }
 
     if (!allNewThreeDHits.empty())
@@ -462,6 +469,9 @@ const ThreeDHitCreationAlgorithm::TrajectorySample &ThreeDHitCreationAlgorithm::
 
 StatusCode ThreeDHitCreationAlgorithm::ReadSettings(const TiXmlHandle xmlHandle)
 {
+    PANDORA_RETURN_RESULT_IF_AND_IF(
+        STATUS_CODE_SUCCESS, STATUS_CODE_NOT_FOUND, !=, XmlHelper::ReadValue(xmlHandle, "UseDetailedGeometry", m_useDetailedGeometry));
+
     AlgorithmToolVector algorithmToolVector;
     PANDORA_RETURN_RESULT_IF(STATUS_CODE_SUCCESS, !=, XmlHelper::ProcessAlgorithmToolList(*this, xmlHandle, "HitCreationTools", algorithmToolVector));
 
