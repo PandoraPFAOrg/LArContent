@@ -111,7 +111,14 @@ void EventSlicingTool::CopyAllHitsToSingleSlice(const Algorithm *const pAlgorith
     PANDORA_THROW_RESULT_IF_AND_IF(STATUS_CODE_SUCCESS, STATUS_CODE_NOT_INITIALIZED, !=,
         PandoraContentApi::GetList(*pAlgorithm, caloHitListNames.at(TPC_VIEW_W), pCaloHitListW));
 
-    if (pCaloHitListU || pCaloHitListV || pCaloHitListW)
+    const CaloHitList *pCaloHitList3D(nullptr);
+    if (caloHitListNames.find(TPC_3D) != caloHitListNames.end())
+    {
+        PANDORA_THROW_RESULT_IF_AND_IF(STATUS_CODE_SUCCESS, STATUS_CODE_NOT_INITIALIZED, !=,
+            PandoraContentApi::GetList(*pAlgorithm, caloHitListNames.at(TPC_3D), pCaloHitList3D));
+    }
+
+    if (pCaloHitListU || pCaloHitListV || pCaloHitListW || pCaloHitList3D)
     {
         sliceList.push_back(Slice());
         Slice &slice(sliceList.at(0));
@@ -122,6 +129,8 @@ void EventSlicingTool::CopyAllHitsToSingleSlice(const Algorithm *const pAlgorith
             slice.m_caloHitListV = *pCaloHitListV;
         if (pCaloHitListW)
             slice.m_caloHitListW = *pCaloHitListW;
+        if (pCaloHitList3D)
+            slice.m_caloHitList3D = *pCaloHitList3D;
     }
 }
 
@@ -478,6 +487,12 @@ void EventSlicingTool::CopyPfoHitsToSlices(const ClusterToSliceIndexMap &cluster
 
             if (!assignedClusters.insert(pCluster2D).second)
                 throw StatusCodeException(STATUS_CODE_ALREADY_PRESENT);
+        }
+
+        if (!slice.m_caloHitList3D.empty())
+        {
+            CaloHitList &slice3DList(slice.m_caloHitList3D);
+            pCluster3D->GetOrderedCaloHitList().FillCaloHitList(slice3DList);
         }
     }
 }

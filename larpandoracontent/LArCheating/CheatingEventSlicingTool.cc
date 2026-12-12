@@ -32,6 +32,9 @@ void CheatingEventSlicingTool::RunSlicing(const Algorithm *const pAlgorithm, con
     this->FillSlices(pAlgorithm, TPC_VIEW_V, caloHitListNames, mcParticleToSliceMap);
     this->FillSlices(pAlgorithm, TPC_VIEW_W, caloHitListNames, mcParticleToSliceMap);
 
+    if (caloHitListNames.find(TPC_3D) != caloHitListNames.end())
+        this->FillSlices(pAlgorithm, TPC_3D, caloHitListNames, mcParticleToSliceMap);
+
     MCParticleVector mcParticleVector;
     for (const auto &mapEntry : mcParticleToSliceMap)
         mcParticleVector.push_back(mapEntry.first);
@@ -41,7 +44,7 @@ void CheatingEventSlicingTool::RunSlicing(const Algorithm *const pAlgorithm, con
     {
         const Slice &slice(mcParticleToSliceMap.at(pMCParticle));
 
-        if (!slice.m_caloHitListU.empty() || !slice.m_caloHitListV.empty() || !slice.m_caloHitListW.empty())
+        if (!slice.m_caloHitListU.empty() || !slice.m_caloHitListV.empty() || !slice.m_caloHitListW.empty() || !slice.m_caloHitList3D.empty())
             sliceList.push_back(slice);
     }
 }
@@ -82,7 +85,7 @@ void CheatingEventSlicingTool::InitializeMCParticleToSliceMap(
 void CheatingEventSlicingTool::FillSlices(const Algorithm *const pAlgorithm, const HitType hitType,
     const HitTypeToNameMap &caloHitListNames, MCParticleToSliceMap &mcParticleToSliceMap) const
 {
-    if ((TPC_VIEW_U != hitType) && (TPC_VIEW_V != hitType) && (TPC_VIEW_W != hitType))
+    if ((TPC_VIEW_U != hitType) && (TPC_VIEW_V != hitType) && (TPC_VIEW_W != hitType) && (TPC_3D != hitType))
         throw StatusCodeException(STATUS_CODE_INVALID_PARAMETER);
 
     const CaloHitList *pCaloHitList(nullptr);
@@ -103,7 +106,8 @@ void CheatingEventSlicingTool::FillSlices(const Algorithm *const pAlgorithm, con
             Slice &slice(mapIter->second);
             CaloHitList &caloHitList((TPC_VIEW_U == hitType) ? slice.m_caloHitListU
                     : (TPC_VIEW_V == hitType)                ? slice.m_caloHitListV
-                                                             : slice.m_caloHitListW);
+                    : (TPC_VIEW_W == hitType)                ? slice.m_caloHitListW
+                                                             : slice.m_caloHitList3D);
             caloHitList.push_back(pCaloHit);
         }
         catch (const StatusCodeException &statusCodeException)
