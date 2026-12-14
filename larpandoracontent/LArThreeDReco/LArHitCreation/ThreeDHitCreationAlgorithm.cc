@@ -30,7 +30,9 @@ ThreeDHitCreationAlgorithm::ThreeDHitCreationAlgorithm() :
     m_slidingFitHalfWindow(10),
     m_nHitRefinementIterations(10),
     m_sigma3DFitMultiplier(0.2),
-    m_iterationMaxChi2Ratio(1.)
+    m_iterationMaxChi2Ratio(1.),
+    m_useDetailedGeometry(false),
+    m_createHitsPerVolume(false)
 {
 }
 
@@ -68,17 +70,22 @@ StatusCode ThreeDHitCreationAlgorithm::Run()
 
     for (const ParticleFlowObject *const pPfo : pfoVector)
     {
+        VolumeHitMap volumeHitMap;
+        this->DivideHitsByVolume(pPfo, volumeHitMap);
+
         ProtoHitVector protoHitVector;
-
-        for (HitCreationBaseTool *const pHitCreationTool : m_algorithmToolVector)
+        for (auto const &pair : volumeHitMap)
         {
-            CaloHitVector remainingTwoDHits;
-            this->SeparateTwoDHits(pPfo, protoHitVector, remainingTwoDHits);
+            for (HitCreationBaseTool *const pHitCreationTool : m_algorithmToolVector)
+            {
+                CaloHitVector remainingTwoDHits;
+                this->GetRemainingTwoDHits(pair.second, protoHitVector, remainingTwoDHits);
 
-            if (remainingTwoDHits.empty())
-                break;
+                if (remainingTwoDHits.empty())
+                    break;
 
-            pHitCreationTool->Run(this, pPfo, remainingTwoDHits, protoHitVector);
+                pHitCreationTool->Run(this, pPfo, remainingTwoDHits, protoHitVector);
+            }
         }
 
         if ((m_iterateTrackHits && LArPfoHelper::IsTrack(pPfo)) || (m_iterateShowerHits && LArPfoHelper::IsShower(pPfo)))
@@ -102,35 +109,55 @@ StatusCode ThreeDHitCreationAlgorithm::Run()
 
 //------------------------------------------------------------------------------------------------------------------------------------------
 
-void ThreeDHitCreationAlgorithm::SeparateTwoDHits(
-    const ParticleFlowObject *const pPfo, const ProtoHitVector &protoHitVector, CaloHitVector &remainingHitVector) const
+void ThreeDHitCreationAlgorithm::GetRemainingTwoDHits(
+    const CaloHitList &pfo2DHits, const ProtoHitVector &protoHitVector, pandora::CaloHitVector &remainingHitVector) const
 {
-    ClusterList twoDClusterList;
-    LArPfoHelper::GetTwoDClusterList(pPfo, twoDClusterList);
-    CaloHitList remainingHitList;
-
-    for (const Cluster *const pCluster : twoDClusterList)
-    {
-        if (TPC_3D == LArClusterHelper::GetClusterHitType(pCluster))
-            throw StatusCodeException(STATUS_CODE_FAILURE);
-
-        pCluster->GetOrderedCaloHitList().FillCaloHitList(remainingHitList);
-    }
-
-    CaloHitSet remainingHitSet(remainingHitList.begin(), remainingHitList.end());
+    CaloHitSet remainingHitSet(pfo2DHits.begin(), pfo2DHits.end());
 
     for (const ProtoHit &protoHit : protoHitVector)
     {
         CaloHitSet::iterator eraseIter = remainingHitSet.find(protoHit.GetParentCaloHit2D());
 
         if (remainingHitSet.end() == eraseIter)
-            throw StatusCodeException(STATUS_CODE_FAILURE);
+        {
+            if (!m_createHitsPerVolume)
+                throw StatusCodeException(STATUS_CODE_FAILURE);
+            else
+                continue; // Expected behaviour when dividing by volumes
+        }
 
         remainingHitSet.erase(eraseIter);
     }
 
     remainingHitVector.insert(remainingHitVector.end(), remainingHitSet.begin(), remainingHitSet.end());
     std::sort(remainingHitVector.begin(), remainingHitVector.end(), LArClusterHelper::SortHitsByPosition);
+}
+
+//------------------------------------------------------------------------------------------------------------------------------------------
+
+void ThreeDHitCreationAlgorithm::DivideHitsByVolume(const ParticleFlowObject *const pPfo, VolumeHitMap &volumeHitMap) const
+{
+    ClusterList twoDClusterList;
+    LArPfoHelper::GetTwoDClusterList(pPfo, twoDClusterList);
+    CaloHitList pfo2DHits;
+    for (const Cluster *const pCluster : twoDClusterList)
+    {
+        if (TPC_3D == LArClusterHelper::GetClusterHitType(pCluster))
+            throw StatusCodeException(STATUS_CODE_FAILURE);
+
+        pCluster->GetOrderedCaloHitList().FillCaloHitList(pfo2DHits);
+    }
+
+    for (const CaloHit *const pCaloHit : pfo2DHits)
+    {
+        const LArCaloHit *pLArCaloHit{dynamic_cast<const LArCaloHit *>(pCaloHit)};
+
+        if (!pLArCaloHit)
+            throw StatusCodeException(STATUS_CODE_FAILURE);
+
+        const unsigned int caloHitVolumeId{m_createHitsPerVolume ? LArGeometryHelper::GetReadoutVolume(this->GetPandora(), *pLArCaloHit).GetId() : 0};
+        volumeHitMap[caloHitVolumeId].emplace_back(pCaloHit);
+    }
 }
 
 //------------------------------------------------------------------------------------------------------------------------------------------
@@ -462,6 +489,9 @@ const ThreeDHitCreationAlgorithm::TrajectorySample &ThreeDHitCreationAlgorithm::
 
 StatusCode ThreeDHitCreationAlgorithm::ReadSettings(const TiXmlHandle xmlHandle)
 {
+    PANDORA_RETURN_RESULT_IF_AND_IF(
+        STATUS_CODE_SUCCESS, STATUS_CODE_NOT_FOUND, !=, XmlHelper::ReadValue(xmlHandle, "UseDetailedGeometry", m_useDetailedGeometry));
+
     AlgorithmToolVector algorithmToolVector;
     PANDORA_RETURN_RESULT_IF(STATUS_CODE_SUCCESS, !=, XmlHelper::ProcessAlgorithmToolList(*this, xmlHandle, "HitCreationTools", algorithmToolVector));
 
@@ -496,6 +526,9 @@ StatusCode ThreeDHitCreationAlgorithm::ReadSettings(const TiXmlHandle xmlHandle)
 
     PANDORA_RETURN_RESULT_IF_AND_IF(
         STATUS_CODE_SUCCESS, STATUS_CODE_NOT_FOUND, !=, XmlHelper::ReadValue(xmlHandle, "IterationMaxChi2Ratio", m_iterationMaxChi2Ratio));
+
+    PANDORA_RETURN_RESULT_IF_AND_IF(
+        STATUS_CODE_SUCCESS, STATUS_CODE_NOT_FOUND, !=, XmlHelper::ReadValue(xmlHandle, "CreateHitsPerVolume", m_createHitsPerVolume));
 
     return STATUS_CODE_SUCCESS;
 }

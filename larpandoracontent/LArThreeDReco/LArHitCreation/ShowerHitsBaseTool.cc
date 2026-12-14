@@ -6,8 +6,11 @@
  *  $Log: $
  */
 
+#include "Geometry/LArReadoutChannel.h"
+#include "Geometry/LArReadoutVolume.h"
 #include "Pandora/AlgorithmHeaders.h"
 
+#include "larpandoracontent/LArHelpers/LArGeometryHelper.h"
 #include "larpandoracontent/LArHelpers/LArPfoHelper.h"
 #include "larpandoracontent/LArObjects/LArCaloHit.h"
 
@@ -20,8 +23,7 @@ namespace lar_content
 {
 
 ShowerHitsBaseTool::ShowerHitsBaseTool() :
-    m_xTolerance(1.f),
-    m_strictBounding(false)
+    m_xTolerance(1.f)
 {
 }
 
@@ -32,6 +34,8 @@ void ShowerHitsBaseTool::Run(ThreeDHitCreationAlgorithm *const pAlgorithm, const
 {
     if (PandoraContentApi::GetSettings(*pAlgorithm)->ShouldDisplayAlgorithmInfo())
         std::cout << "----> Running Algorithm Tool: " << this->GetInstanceName() << ", " << this->GetType() << std::endl;
+
+    m_useGeometryConstraints = pAlgorithm->GetUseDetailedGeometry();
 
     try
     {
@@ -61,10 +65,9 @@ void ShowerHitsBaseTool::GetShowerHits3D(const CaloHitVector &inputTwoDHits, con
     {
         try
         {
-            const unsigned int daughterVolumeId{m_strictBounding ? dynamic_cast<const LArCaloHit *>(pCaloHit2D)->GetDaughterVolumeId() : 0};
             CaloHitVector filteredHits1, filteredHits2;
-            this->FilterCaloHits(pCaloHit2D->GetPositionVector().GetX(), daughterVolumeId, caloHitVector1, filteredHits1);
-            this->FilterCaloHits(pCaloHit2D->GetPositionVector().GetX(), daughterVolumeId, caloHitVector2, filteredHits2);
+            this->FilterCaloHits(pCaloHit2D, caloHitVector1, filteredHits1);
+            this->FilterCaloHits(pCaloHit2D, caloHitVector2, filteredHits2);
 
             ProtoHit protoHit(pCaloHit2D);
             this->GetShowerHit3D(filteredHits1, filteredHits2, protoHit);
@@ -80,24 +83,33 @@ void ShowerHitsBaseTool::GetShowerHits3D(const CaloHitVector &inputTwoDHits, con
 
 //------------------------------------------------------------------------------------------------------------------------------------------
 
-void ShowerHitsBaseTool::FilterCaloHits(
-    const float x, const unsigned int daughterVolumeId, const CaloHitVector &inputCaloHitVector, CaloHitVector &outputCaloHitVector) const
+void ShowerHitsBaseTool::FilterCaloHits(const CaloHit *const pSeedHit, const CaloHitVector &inputCaloHitVector, CaloHitVector &outputCaloHitVector) const
 {
     for (const CaloHit *const pCaloHit : inputCaloHitVector)
     {
-        if (m_strictBounding)
+        if (m_useGeometryConstraints)
         {
+            const LArCaloHit *pLArSeedHit{dynamic_cast<const LArCaloHit *>(pSeedHit)};
             const LArCaloHit *pLArCaloHit{dynamic_cast<const LArCaloHit *>(pCaloHit)};
 
-            if (pLArCaloHit == nullptr)
+            if (pLArSeedHit == nullptr || pLArCaloHit == nullptr)
                 throw StatusCodeException(STATUS_CODE_FAILURE);
 
-            if (daughterVolumeId != pLArCaloHit->GetDaughterVolumeId())
+            // Check the readout volume
+            const LArReadoutVolume &seedHitVolume{LArGeometryHelper::GetReadoutVolume(this->GetPandora(), *pLArSeedHit)};
+            const LArReadoutVolume &caloHitVolume{LArGeometryHelper::GetReadoutVolume(this->GetPandora(), *pLArCaloHit)};
+            if (seedHitVolume.GetId() != caloHitVolume.GetId())
+                continue;
+
+            // Check the readout channel of the calo hit falls within the range of geometric matches to the seed channel
+            const LArReadoutChannel &seedHitChannel{LArGeometryHelper::GetReadoutChannel(this->GetPandora(), *pLArSeedHit)};
+            const LArReadoutChannel::ChannelInterval &channelInterval{seedHitChannel.GetChannelInterval(pLArCaloHit->GetHitType())};
+            const unsigned int caloHitChannelId{LArGeometryHelper::GetReadoutChannel(this->GetPandora(), *pLArCaloHit).GetId()};
+            if (caloHitChannelId < channelInterval.first || caloHitChannelId > channelInterval.second)
                 continue;
         }
 
-        const float deltaX(pCaloHit->GetPositionVector().GetX() - x);
-
+        const float deltaX{pCaloHit->GetPositionVector().GetX() - pSeedHit->GetPositionVector().GetX()};
         if (std::fabs(deltaX) < m_xTolerance)
             outputCaloHitVector.push_back(pCaloHit);
     }
@@ -108,8 +120,6 @@ void ShowerHitsBaseTool::FilterCaloHits(
 StatusCode ShowerHitsBaseTool::ReadSettings(const TiXmlHandle xmlHandle)
 {
     PANDORA_RETURN_RESULT_IF_AND_IF(STATUS_CODE_SUCCESS, STATUS_CODE_NOT_FOUND, !=, XmlHelper::ReadValue(xmlHandle, "XTolerance", m_xTolerance));
-    PANDORA_RETURN_RESULT_IF_AND_IF(
-        STATUS_CODE_SUCCESS, STATUS_CODE_NOT_FOUND, !=, XmlHelper::ReadValue(xmlHandle, "StrictBoundsChecking", m_strictBounding));
 
     return HitCreationBaseTool::ReadSettings(xmlHandle);
 }

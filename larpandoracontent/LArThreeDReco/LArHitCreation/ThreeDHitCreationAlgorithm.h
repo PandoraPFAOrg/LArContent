@@ -161,6 +161,7 @@ public:
     };
 
     typedef std::vector<ProtoHit> ProtoHitVector;
+    typedef std::unordered_map<unsigned int, pandora::CaloHitList> VolumeHitMap;
 
     /**
      *  @brief  Default constructor
@@ -177,18 +178,32 @@ public:
     void FilterCaloHitsByType(
         const pandora::CaloHitVector &inputCaloHitVector, const pandora::HitType hitType, pandora::CaloHitVector &outputCaloHitVector) const;
 
-private:
+    /**
+     *  @brief  Get the subset of a provided calo hit vector corresponding to a specified hit type
+     *
+     *  @return  Whether detailed geometry information is being used
+     */
+    bool GetUseDetailedGeometry() const;
+
+protected:
     pandora::StatusCode Run();
 
     /**
      *  @brief  Get the list of 2D calo hits in a pfo for which 3D hits have and have not been created
      *
-     *  @param  pPfo the address of the pfo
+     *  @param  pfo2DHits all 2D hits from the pfo
      *  @param  protoHitVector the vector of proto hits, describing current state of 3D hit construction
      *  @param  remainingHitVector to receive the vector of 2D calo hits for which 3D hits have not been created
      */
-    void SeparateTwoDHits(const pandora::ParticleFlowObject *const pPfo, const ProtoHitVector &protoHitVector,
-        pandora::CaloHitVector &remainingHitVector) const;
+    void GetRemainingTwoDHits(const pandora::CaloHitList &pfo2DHits, const ProtoHitVector &protoHitVector, pandora::CaloHitVector &remainingHitVector) const;
+
+    /**
+     *  @brief  Divide the list of 2D calo hits by readout volumes
+     *
+     *  @param  pPfo the address of the pfo
+     *  @param  volumeHitMap to store the calo hit lists for each readout volume
+     */
+    void DivideHitsByVolume(const pandora::ParticleFlowObject *const pPfo, VolumeHitMap &volumeHitMap) const;
 
     /**
      *  @brief  Improve initial 3D hits by fitting proto hits and iteratively creating consisted 3D hit trajectory
@@ -281,6 +296,8 @@ private:
     unsigned int m_nHitRefinementIterations; ///< The maximum number of hit refinement iterations
     double m_sigma3DFitMultiplier;           ///< Multiplicative factor: sigmaUVW (same as sigmaHit and sigma2DFit) to sigma3DFit
     double m_iterationMaxChi2Ratio;          ///< Max ratio between current and previous chi2 values to cease iterations
+    bool m_useDetailedGeometry;              ///< Make use of more detailed geometry updates
+    bool m_createHitsPerVolume;              ///< Whether to run the algorithm on a per volume basis or not
 };
 
 //------------------------------------------------------------------------------------------------------------------------------------------
@@ -360,6 +377,14 @@ inline void ThreeDHitCreationAlgorithm::ProtoHit::SetPosition3D(const pandora::C
 inline void ThreeDHitCreationAlgorithm::ProtoHit::AddTrajectorySample(const TrajectorySample &trajectorySample)
 {
     m_trajectorySampleVector.push_back(trajectorySample);
+}
+
+//------------------------------------------------------------------------------------------------------------------------------------------
+//------------------------------------------------------------------------------------------------------------------------------------------
+
+inline bool ThreeDHitCreationAlgorithm::GetUseDetailedGeometry() const
+{
+    return m_useDetailedGeometry;
 }
 
 } // namespace lar_content
