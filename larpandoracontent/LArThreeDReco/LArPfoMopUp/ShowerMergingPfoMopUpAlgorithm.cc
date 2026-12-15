@@ -61,7 +61,9 @@ StatusCode ShowerMergingPfoMopUpAlgorithm::Run()
 
             bool invert{false};
 
-            for (const Pfo *const daughter : pPfo2->GetDaughterPfoList())
+            PfoList downstreamPfos;
+            LArPfoHelper::GetAllDownstreamPfos(pPfo2, downstreamPfos);
+            for (const Pfo *const daughter : downstreamPfos)
             {
                 if (daughter == pPfo1)
                 {
